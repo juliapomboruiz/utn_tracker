@@ -74,16 +74,41 @@ flowchart LR
     U[Navegador] --> F["Frontend<br/>Next.js 14 · TypeScript<br/>(Vercel)"]
     F -- "API REST + JWT" --> B["Backend<br/>Spring Boot 4 · Java 21<br/>(Render, Docker)"]
     B -- JPA / Hibernate --> D[("PostgreSQL<br/>(Supabase)")]
+    B -- Spring AI --> G["Gemini<br/>(asistente)"]
 ```
 
 | Capa | Tecnologías |
 |---|---|
 | Frontend | Next.js 14 (App Router), React, TypeScript; grafo dibujado con SVG propio |
 | Backend | Java 21, Spring Boot 4, Spring Security con JWT, Spring Data JPA, Lombok |
+| Asistente | Spring AI 2 con Gemini 3.5 Flash-Lite (plan gratuito) |
 | Base de datos | PostgreSQL |
 | Migraciones | Flyway |
 | Tests | JUnit 5, Mockito y Testcontainers en el backend, Vitest en el frontend |
 | Infraestructura | Docker, Vercel, Render, Supabase, GitHub Actions |
+
+### Asistente (en desarrollo)
+
+`POST /api/asistente` responde preguntas como *"¿Qué puedo cursar el próximo cuatrimestre?"*. Todavía no tiene pantalla en la app.
+
+```mermaid
+sequenceDiagram
+    participant A as Alumno
+    participant J as Backend (Java)
+    participant M as Modelo (Gemini)
+    A->>J: ¿Qué puedo cursar el próximo cuatrimestre?
+    J->>M: pregunta + consultas disponibles
+    M->>J: pide materiasDisponibles(PRIMERO)
+    J->>J: aplica CorrelatividadService
+    J->>M: lista de materias
+    M->>J: respuesta redactada
+    J->>A: respuesta
+```
+
+- **Java calcula, el modelo explica.** El modelo no recibe el plan ni decide correlatividades: elige una de las cuatro consultas de `HerramientasCarrera` (materias disponibles, requisitos de una materia, materias por estado y progreso) y redacta con lo que devuelven. Así la regla sigue en un solo lugar y con tests.
+- **El modelo no sabe quién pregunta.** El usuario sale de la sesión y viaja a las consultas por fuera de la conversación (`ToolContext`): no se le manda el nombre ni el email, y no puede pedir datos de otra persona.
+- **Solo lectura.** Ninguna consulta modifica datos, así que un pedido malintencionado en el chat no puede cambiar nada.
+- **Es opcional.** Sin `GEMINI_API_KEY` la app funciona igual y el asistente responde `503`.
 
 ### Algunas decisiones técnicas
 
@@ -110,6 +135,7 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabeza
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
 | `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
 | `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, créditos de electivas y promedio. |
+| `POST` | `/api/asistente` | Responde una pregunta sobre la carrera del usuario (`{"pregunta": "…"}`, hasta 500 caracteres). `503` si el asistente no está disponible. |
 
 ## Correr el proyecto localmente
 
@@ -134,6 +160,7 @@ mvn spring-boot:run
 | `DATABASE_PASSWORD` | `tu_contraseña` |
 | `JWT_SECRET` | clave en Base64, por ejemplo la salida de `openssl rand -base64 32` |
 | `CORS_ALLOWED_ORIGINS` | opcional, por defecto `http://localhost:3000` |
+| `GEMINI_API_KEY` | opcional, para el asistente. Se crea gratis en [Google AI Studio](https://aistudio.google.com/apikey) |
 
 El backend queda en `http://localhost:8080`. En producción no hay `.env`: las mismas variables se definen en el entorno del servidor. También se puede construir la imagen con el [`Dockerfile`](backend/Dockerfile).
 
@@ -166,8 +193,8 @@ utn_tracker/
 ├── backend/                  API REST en Spring Boot
 │   ├── Dockerfile
 │   └── src/
-│       ├── main/java/…       config · controller · domain · dto · repository · service
-│       ├── main/resources/   application.properties · db/migration/
+│       ├── main/java/…       asistente · config · controller · domain · dto · repository · service
+│       ├── main/resources/   application.properties · db/migration/ · prompts/
 │       └── test/java/…       tests unitarios y de integración
 ├── frontend/                 App en Next.js
 │   └── src/

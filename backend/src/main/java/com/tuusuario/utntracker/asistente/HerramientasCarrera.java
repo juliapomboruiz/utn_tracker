@@ -1,0 +1,72 @@
+package com.tuusuario.utntracker.asistente;
+
+import com.tuusuario.utntracker.domain.enums.Cuatrimestre;
+import com.tuusuario.utntracker.domain.enums.Estado;
+import com.tuusuario.utntracker.dto.MateriaResumenDTO;
+import com.tuusuario.utntracker.dto.MateriasDisponiblesDTO;
+import com.tuusuario.utntracker.dto.ProgresoDTO;
+import com.tuusuario.utntracker.dto.RequisitosMateriaDTO;
+import com.tuusuario.utntracker.service.ConsultaCarreraService;
+import com.tuusuario.utntracker.service.ProgresoService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.ai.chat.model.ToolContext;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * Las consultas que el modelo puede pedir. Las descripciones las lee el modelo para elegir cuál usar.
+ * Todas leen y ninguna modifica. El alumno sale del ToolContext, que completa el backend con la sesión:
+ * el modelo no lo ve ni lo puede elegir, así que no puede consultar datos de otra persona.
+ */
+@Component
+@RequiredArgsConstructor
+public class HerramientasCarrera {
+
+    static final String EMAIL = "email";
+
+    private final ConsultaCarreraService consultaCarreraService;
+    private final ProgresoService        progresoService;
+
+    @Tool(description = """
+            Materias que el alumno puede empezar a cursar, con las correlatividades ya verificadas. \
+            puedeCursar: las que tiene habilitadas hoy. siRegularizaLasQueCursa: las que se le habilitarían \
+            si regulariza todas las materias que está cursando ahora.""")
+    public MateriasDisponiblesDTO materiasDisponibles(
+            @ToolParam(required = false, description = "Cuatrimestre en que empezaría. Omitir para ver todas.")
+            Cuatrimestre cuatrimestre,
+            ToolContext contexto) {
+        return consultaCarreraService.materiasDisponibles(email(contexto), cuatrimestre);
+    }
+
+    @Tool(description = """
+            Estado de una materia y qué correlativas le faltan al alumno para cursarla y para aprobarla. \
+            Una lista vacía significa que no le falta ninguna. Si materia es null, el nombre era ambiguo o no existe: \
+            elegí uno de coincidencias y volvé a consultar, o preguntale al alumno a cuál se refiere.""")
+    public RequisitosMateriaDTO requisitosDeMateria(
+            @ToolParam(description = "Nombre completo de la materia, sin siglas. Ejemplo: Análisis Matemático II")
+            String nombre,
+            ToolContext contexto) {
+        return consultaCarreraService.requisitos(email(contexto), nombre);
+    }
+
+    @Tool(description = "Materias del alumno que están en un estado determinado.")
+    public List<MateriaResumenDTO> materiasPorEstado(
+            @ToolParam(description = "Estado buscado") Estado estado,
+            ToolContext contexto) {
+        return consultaCarreraService.materiasEnEstado(email(contexto), estado);
+    }
+
+    @Tool(description = """
+            Avance del alumno: obligatorias aprobadas y totales, porcentaje de la carrera, cantidad de materias \
+            en curso y regulares, créditos de electivas obtenidos y requeridos, y promedio.""")
+    public ProgresoDTO progreso(ToolContext contexto) {
+        return progresoService.getProgreso(email(contexto));
+    }
+
+    private String email(ToolContext contexto) {
+        return (String) contexto.getContext().get(EMAIL);
+    }
+}

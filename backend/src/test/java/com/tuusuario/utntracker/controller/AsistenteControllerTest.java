@@ -1,0 +1,78 @@
+package com.tuusuario.utntracker.controller;
+
+import com.tuusuario.utntracker.asistente.AsistenteNoDisponibleException;
+import com.tuusuario.utntracker.asistente.AsistenteService;
+import com.tuusuario.utntracker.config.JwtService;
+import com.tuusuario.utntracker.config.SecurityConfig;
+import com.tuusuario.utntracker.service.UserDetailsServiceImpl;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(controllers = AsistenteController.class, properties = "app.cors.allowed-origins=http://localhost:3000")
+@Import(SecurityConfig.class)
+class AsistenteControllerTest {
+
+    @Autowired MockMvc mockMvc;
+
+    @MockitoBean AsistenteService asistenteService;
+    @MockitoBean JwtService jwtService;                         // los necesita el filtro JWT
+    @MockitoBean UserDetailsServiceImpl userDetailsService;
+
+    @Test
+    @WithMockUser("alumno@utn.edu.ar")
+    @DisplayName("responde la pregunta del usuario de la sesión")
+    void responde() throws Exception {
+        when(asistenteService.responder("alumno@utn.edu.ar", "¿Qué puedo cursar?")).thenReturn("Física II");
+
+        preguntar("¿Qué puedo cursar?")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.respuesta").value("Física II"));
+    }
+
+    @Test
+    @WithMockUser("alumno@utn.edu.ar")
+    @DisplayName("503 con un mensaje claro si el asistente no está disponible")
+    void noDisponible() throws Exception {
+        when(asistenteService.responder("alumno@utn.edu.ar", "Hola"))
+                .thenThrow(new AsistenteNoDisponibleException(null));
+
+        preguntar("Hola")
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error").isNotEmpty());
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("rechaza preguntas vacías o demasiado largas sin llamar al modelo")
+    void invalida() throws Exception {
+        preguntar(" ").andExpect(status().isBadRequest());
+        preguntar("a".repeat(501)).andExpect(status().isBadRequest());
+        verifyNoInteractions(asistenteService);
+    }
+
+    @Test
+    @DisplayName("sin sesión no se puede preguntar")
+    void sinSesion() throws Exception {
+        preguntar("Hola").andExpect(status().isForbidden());
+        verifyNoInteractions(asistenteService);
+    }
+
+    private ResultActions preguntar(String pregunta) throws Exception {
+        return mockMvc.perform(post("/api/asistente").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pregunta\":\"%s\"}".formatted(pregunta)));
+    }
+}
