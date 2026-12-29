@@ -24,6 +24,14 @@ jobs:
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress test
 
+  imagen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Construir la imagen también levanta la app una vez (ver Dockerfile)
+      - run: docker build backend
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 10
