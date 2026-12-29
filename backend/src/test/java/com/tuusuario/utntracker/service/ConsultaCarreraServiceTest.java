@@ -92,8 +92,22 @@ class ConsultaCarreraServiceTest {
         var requisitos = service.requisitos(EMAIL, "delta");
 
         assertThat(requisitos.materia().nombre()).isEqualTo("Delta");
+        assertThat(requisitos.puedeCursar()).isFalse();
         assertThat(requisitos.faltaParaCursar())
                 .containsExactly(new Faltante(2, "Beta", Faltante.Requisito.APROBADA, REGULAR));
+    }
+
+    @Test
+    @DisplayName("una materia que ya no se dicta no se puede cursar aunque no le falten correlativas")
+    void requisitosDeUnaQueNoSeDicta() {
+        alfa.setSeDicta(false);
+        conEstados(Map.of());
+
+        var requisitos = service.requisitos(EMAIL, "alfa");
+
+        assertThat(requisitos.faltaParaCursar()).isEmpty();
+        assertThat(requisitos.puedeCursar()).isFalse();
+        assertThat(requisitos.materia().dictado()).isEqualTo("ya no se dicta");
     }
 
     @Test

@@ -112,6 +112,23 @@ sequenceDiagram
 - **La respuesta se dibuja como texto.** El frontend solo reconoce párrafos, listas y negritas: si el modelo devolviera HTML, se vería escrito y no se ejecutaría.
 - **Es opcional.** Sin `GEMINI_API_KEY` la app funciona igual y el asistente responde `503`.
 
+#### Evaluación
+
+Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [16 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir y lo que no. Se corren a mano contra Gemini, porque usan internet y cupo:
+
+```bash
+cd backend && GEMINI_API_KEY=tu_clave mvn test -Dtest=EvaluacionAsistente
+```
+
+Los errores que encontró tenían la misma causa: el modelo tenía que deducir algo.
+
+| Qué decía | Por qué | Cómo se corrigió |
+|---|---|---|
+| Que se podía cursar una electiva que ya no se dicta | El dato estaba, pero aparte: había que cruzarlo | Java manda la conclusión, `puedeCursar` |
+| Un promedio inventado, para un alumno sin notas | El promedio llegaba vacío | Java escribe que no hay notas cargadas, y la temperatura bajó de 0.7 a 0.1 |
+
+El promedio inventado apareció en una corrida que había dado todo bien: la evaluación no lo controlaba y se vio leyendo las respuestas. Por eso ahora hay una pregunta sobre el promedio y otra regla que marca cualquier número con decimales.
+
 ### Algunas decisiones técnicas
 
 - **Autenticación sin estado** con JWT: el backend no guarda sesiones y cada pedido viaja con su token.

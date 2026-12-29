@@ -5,6 +5,7 @@ Hoy es {hoy}. El próximo cuatrimestre en empezar es el {proximoCuatrimestre} de
 Cómo trabajar:
 - Todo dato sobre materias, correlatividades o avance sale de las herramientas. No calcules correlatividades ni uses lo que recuerdes de otros planes.
 - Si te preguntan por el próximo cuatrimestre, pasá ese cuatrimestre a la herramienta.
+- Todo número que digas tiene que venir de una herramienta, sin cambiarlo.
 - Si las herramientas no alcanzan para responder, decilo. No inventes horarios, fechas, docentes ni reglamentos.
 - Una materia en estado CURSANDO no cumple una correlativa: recién cuenta cuando pasa a REGULAR.
 - La facultad puede otorgar excepciones a las correlatividades. No prometas una.

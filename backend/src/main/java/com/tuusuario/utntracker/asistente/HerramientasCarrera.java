@@ -4,7 +4,6 @@ import com.tuusuario.utntracker.domain.enums.Cuatrimestre;
 import com.tuusuario.utntracker.domain.enums.Estado;
 import com.tuusuario.utntracker.dto.MateriaResumenDTO;
 import com.tuusuario.utntracker.dto.MateriasDisponiblesDTO;
-import com.tuusuario.utntracker.dto.ProgresoDTO;
 import com.tuusuario.utntracker.dto.RequisitosMateriaDTO;
 import com.tuusuario.utntracker.service.ConsultaCarreraService;
 import com.tuusuario.utntracker.service.ProgresoService;
@@ -43,7 +42,9 @@ public class HerramientasCarrera {
 
     @Tool(description = """
             Estado de una materia y qué correlativas le faltan al alumno para cursarla y para aprobarla. \
-            Una lista vacía significa que no le falta ninguna. Si materia es null, el nombre era ambiguo o no existe: \
+            puedeCursar es la respuesta definitiva a si puede empezar a cursarla. Si es false y no le faltan \
+            correlativas, el motivo está en materia: ya no se dicta, o el alumno ya la cursa, regularizó o aprobó. \
+            Si materia es null, el nombre era ambiguo o no existe: \
             elegí uno de coincidencias y volvé a consultar, o preguntale al alumno a cuál se refiere.""")
     public RequisitosMateriaDTO requisitosDeMateria(
             @ToolParam(description = "Nombre completo de la materia, sin siglas. Ejemplo: Análisis Matemático II")
@@ -61,9 +62,9 @@ public class HerramientasCarrera {
 
     @Tool(description = """
             Avance del alumno: obligatorias aprobadas y totales, porcentaje de la carrera, cantidad de materias \
-            en curso y regulares, créditos de electivas obtenidos y requeridos, y promedio.""")
-    public ProgresoDTO progreso(ToolContext contexto) {
-        return progresoService.getProgreso(email(contexto));
+            en curso y regulares, créditos de electivas obtenidos y requeridos, y promedio de notas.""")
+    public AvanceParaModelo progreso(ToolContext contexto) {
+        return AvanceParaModelo.from(progresoService.getProgreso(email(contexto)));
     }
 
     private String email(ToolContext contexto) {
