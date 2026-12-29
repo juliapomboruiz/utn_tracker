@@ -1,6 +1,7 @@
 package com.tuusuario.utntracker.asistente;
 
 import com.tuusuario.utntracker.domain.enums.Cuatrimestre;
+import com.tuusuario.utntracker.dto.RespuestaAsistenteDTO;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -19,25 +20,29 @@ public class AsistenteService {
 
     private final ChatClient chatClient;
     private final HerramientasCarrera herramientas;
+    private final LimiteDeUso limite;
     private final Resource instrucciones;
     private final boolean habilitado;
     private final Clock reloj;
 
     public AsistenteService(ChatClient.Builder builder,
                             HerramientasCarrera herramientas,
+                            LimiteDeUso limite,
                             @Value("classpath:prompts/asistente.st") Resource instrucciones,
                             @Value("${app.asistente.habilitado}") boolean habilitado,
                             Clock reloj) {
         this.chatClient = builder.build();
         this.herramientas = herramientas;
+        this.limite = limite;
         this.instrucciones = instrucciones;
         this.habilitado = habilitado;
         this.reloj = reloj;
     }
 
     /** El email solo viaja a las herramientas: nunca forma parte de lo que recibe el modelo. */
-    public String responder(String email, String pregunta) {
+    public RespuestaAsistenteDTO responder(String email, String pregunta) {
         if (!habilitado) throw new AsistenteNoDisponibleException(null);
+        int restantes = limite.registrarPregunta(email);
 
         LocalDate hoy = LocalDate.now(reloj);
         String respuesta;
@@ -56,6 +61,6 @@ public class AsistenteService {
             throw new AsistenteNoDisponibleException(e);
         }
         if (respuesta == null || respuesta.isBlank()) throw new AsistenteNoDisponibleException(null);
-        return respuesta;
+        return new RespuestaAsistenteDTO(respuesta, restantes);
     }
 }

@@ -108,6 +108,7 @@ sequenceDiagram
 - **Java calcula, el modelo explica.** El modelo no recibe el plan ni decide correlatividades: elige una de las cuatro consultas de `HerramientasCarrera` (materias disponibles, requisitos de una materia, materias por estado y progreso) y redacta con lo que devuelven. Así la regla sigue en un solo lugar y con tests.
 - **El modelo no sabe quién pregunta.** El usuario sale de la sesión y viaja a las consultas por fuera de la conversación (`ToolContext`): no se le manda el nombre ni el email, y no puede pedir datos de otra persona.
 - **Solo lectura.** Ninguna consulta modifica datos, así que un pedido malintencionado en el chat no puede cambiar nada.
+- **Con límite de uso.** El cupo gratuito de Gemini es uno solo para toda la app: cada usuario tiene 20 preguntas por día y hay un tope total de 150. Contar la pregunta y comprobar el límite es una única sentencia SQL, así que varios pedidos a la vez no pueden pasarse.
 - **Es opcional.** Sin `GEMINI_API_KEY` la app funciona igual y el asistente responde `503`.
 
 ### Algunas decisiones técnicas
@@ -135,7 +136,7 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabeza
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
 | `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
 | `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, créditos de electivas y promedio. |
-| `POST` | `/api/asistente` | Responde una pregunta sobre la carrera del usuario (`{"pregunta": "…"}`, hasta 500 caracteres). `503` si el asistente no está disponible. |
+| `POST` | `/api/asistente` | Responde una pregunta sobre la carrera del usuario (`{"pregunta": "…"}`, hasta 500 caracteres). Devuelve la respuesta y las preguntas que quedan hoy. `429` si no quedan, `503` si el asistente no está disponible. |
 
 ## Correr el proyecto localmente
 

@@ -1,3 +1,4 @@
 package com.tuusuario.utntracker.dto;
 
-public record RespuestaAsistenteDTO(String respuesta) {}
+/** preguntasRestantes: las que le quedan hoy al usuario. */
+public record RespuestaAsistenteDTO(String respuesta, int preguntasRestantes) {}

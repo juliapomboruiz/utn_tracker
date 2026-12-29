@@ -1,5 +1,6 @@
 package com.tuusuario.utntracker;
 
+import com.tuusuario.utntracker.repository.UsoAsistenteRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,10 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -43,6 +48,7 @@ class IntegracionTest {
     @Autowired JdbcClient jdbc;
     @Autowired Flyway flyway;
     @Autowired MockMvc mockMvc;
+    @Autowired UsoAsistenteRepository usoAsistente;
 
     @Test
     @DisplayName("en una base vacía, las migraciones crean el esquema y cargan el plan")
@@ -107,6 +113,21 @@ class IntegracionTest {
                 .andExpect(jsonPath("$.obligatoriasAprobadas").value(1))
                 .andExpect(jsonPath("$.regulares").value(1))
                 .andExpect(jsonPath("$.cursando").value(1));
+    }
+
+    @Test
+    @DisplayName("con 30 pedidos a la vez, el límite de 5 preguntas se respeta igual")
+    void limiteConPedidosSimultaneos() {
+        jdbc.sql("INSERT INTO usuario (email, password, nombre) VALUES ('leo@example.com', 'x', 'Leo')").update();
+        LocalDate hoy = LocalDate.of(2027, 1, 15);
+
+        long aceptados = IntStream.range(0, 30).parallel()
+                .mapToObj(i -> usoAsistente.sumarPregunta("leo@example.com", hoy, 5))
+                .filter(Optional::isPresent).count();
+
+        assertThat(aceptados).isEqualTo(5);
+        assertThat(usoAsistente.totalDelDia(hoy)).isEqualTo(5);
+        assertThat(usoAsistente.sumarPregunta("leo@example.com", hoy.plusDays(1), 5)).contains(1);
     }
 
     private ResultActions cambiarEstado(String token, int materia, String estado) throws Exception {

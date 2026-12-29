@@ -4,6 +4,7 @@ import com.tuusuario.utntracker.domain.enums.Cuatrimestre;
 import com.tuusuario.utntracker.domain.enums.Estado;
 import com.tuusuario.utntracker.dto.MateriaResumenDTO;
 import com.tuusuario.utntracker.dto.MateriasDisponiblesDTO;
+import com.tuusuario.utntracker.dto.RespuestaAsistenteDTO;
 import com.tuusuario.utntracker.service.ConsultaCarreraService;
 import com.tuusuario.utntracker.service.ProgresoService;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,7 @@ class AsistenteServiceTest {
     @Mock ChatModel              modelo;
     @Mock ConsultaCarreraService consultas;
     @Mock ProgresoService        progreso;
+    @Mock LimiteDeUso            limite;
 
     @BeforeEach
     void opciones() {
@@ -59,9 +61,11 @@ class AsistenteServiceTest {
                 pideConsulta("materiasDisponibles", "{\"cuatrimestre\":\"PRIMERO\"}"),
                 responde("Podés cursar Física II."));
 
-        String respuesta = asistente(true).responder(EMAIL, "¿Qué puedo cursar?");
+        when(limite.registrarPregunta(EMAIL)).thenReturn(19);
 
-        assertThat(respuesta).isEqualTo("Podés cursar Física II.");
+        var respuesta = asistente(true).responder(EMAIL, "¿Qué puedo cursar?");
+
+        assertThat(respuesta).isEqualTo(new RespuestaAsistenteDTO("Podés cursar Física II.", 19));
         var resultado = (ToolResponseMessage) promptsEnviados(2).getLast().getInstructions().getLast();
         assertThat(resultado.getResponses().getFirst().responseData()).contains("Física II", "PENDIENTE");
     }
@@ -109,15 +113,26 @@ class AsistenteServiceTest {
     }
 
     @Test
-    @DisplayName("sin clave configurada no llama al modelo")
+    @DisplayName("si no quedan preguntas no llama al modelo")
+    void sinPreguntas() {
+        when(limite.registrarPregunta(EMAIL)).thenThrow(new LimiteAlcanzadoException("Ya usaste las de hoy"));
+
+        assertThatThrownBy(() -> asistente(true).responder(EMAIL, "Hola"))
+                .isInstanceOf(LimiteAlcanzadoException.class);
+        verify(modelo, never()).call(any(Prompt.class));
+    }
+
+    @Test
+    @DisplayName("sin clave configurada no llama al modelo ni descuenta preguntas")
     void sinClave() {
         assertThatThrownBy(() -> asistente(false).responder(EMAIL, "Hola"))
                 .isInstanceOf(AsistenteNoDisponibleException.class);
+        verifyNoInteractions(limite);
         verify(modelo, never()).call(any(Prompt.class));
     }
 
     private AsistenteService asistente(boolean habilitado) {
-        return new AsistenteService(ChatClient.builder(modelo), new HerramientasCarrera(consultas, progreso),
+        return new AsistenteService(ChatClient.builder(modelo), new HerramientasCarrera(consultas, progreso), limite,
                 new ClassPathResource("prompts/asistente.st"), habilitado, DICIEMBRE);
     }
 
