@@ -6,7 +6,8 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const isPublic = pathname === '/login' || pathname === '/register';
-  const isProtected = pathname.startsWith('/grilla') || pathname.startsWith('/grafo');
+  const isProtected = pathname.startsWith('/grilla') || pathname.startsWith('/grafo')
+    || pathname.startsWith('/asistente');
 
   if (isProtected && !token) {
     return NextResponse.redirect(new URL('/login', request.url));
@@ -20,5 +21,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/grilla/:path*', '/grafo/:path*', '/login', '/register'],
+  matcher: ['/', '/grilla/:path*', '/grafo/:path*', '/asistente/:path*', '/login', '/register'],
 };

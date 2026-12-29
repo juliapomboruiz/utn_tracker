@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 
-interface Props { active: 'grilla' | 'grafo'; }
+interface Props { active: 'grilla' | 'grafo' | 'asistente'; }
 
 export default function NavTabs({ active }: Props) {
   const { logout, user } = useAuth(); 
@@ -11,6 +11,7 @@ export default function NavTabs({ active }: Props) {
   const tabs = [
     { key: 'grilla', href: '/grilla', label: '⊞  Grilla'           },
     { key: 'grafo',  href: '/grafo',  label: '⬡  Correlatividades' },
+    { key: 'asistente', href: '/asistente', label: '✦  Asistente' },
   ] as const;
 
   return (
@@ -50,8 +51,8 @@ export default function NavTabs({ active }: Props) {
         ))}
       </div>
 
-      {/* Leyenda de Colores */}
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+      {/* Leyenda de Colores: en el asistente no hay tarjetas que explicar */}
+      {active !== 'asistente' && <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         {[
           ['Pendiente',  '#2d3f55'],
           ['Disponible', '#7c3aed'],
@@ -64,7 +65,7 @@ export default function NavTabs({ active }: Props) {
             {lbl}
           </span>
         ))}
-      </div>
+      </div>}
 
       {/* SECCIÓN DE USUARIO Y LOGOUT (Añadida) */}
       <div style={{ 
