@@ -30,6 +30,7 @@ Para saber qué materias podés cursar hay que cruzar a mano la tabla de correla
 - **Grilla por año y cuatrimestre** con las 36 materias obligatorias del Plan 2023 y las electivas, cada una con su estado: pendiente, disponible, cursando, regular o aprobada.
 - **Materias disponibles calculadas automáticamente** a partir de las correlatividades: una materia se marca como disponible cuando tenés cursadas y aprobadas las que pide el plan.
 - **Excepciones a las correlatividades.** Si la facultad te habilitó a cursar o rendir una materia sin cumplir los requisitos, la app te muestra qué te falta y te deja registrarla igual, con la marca *Excepción*.
+- **Aviso al bajar un estado.** Si una materia vuelve de regular a cursando y otra que ya empezaste la necesita, la app te lo avisa antes de guardar.
 - **Grafo interactivo de correlatividades:** al pasar el mouse por una materia se resaltan las que necesita y las que habilita.
 - **Panel de progreso:** porcentaje de avance, obligatorias aprobadas, créditos de electivas, materias en curso y regulares, y promedio.
 - **Cuentas de usuario** con registro e inicio de sesión con email y contraseña. Al registrarte, el plan completo ya viene cargado.
@@ -105,7 +106,7 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabeza
 | `POST` | `/api/auth/login` | Inicia sesión. Devuelve un JWT. |
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
 | `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
-| `GET` | `/api/progreso` | Estadísticas de avance del usuario. |
+| `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, créditos de electivas y promedio. |
 
 ## Correr el proyecto localmente
 
