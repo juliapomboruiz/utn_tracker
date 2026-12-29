@@ -16,7 +16,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Lee el plan para los tests: el que carga la app (data.sql) y la tabla de referencia (plan-2023.csv). */
+/** Lee el plan para los tests: el que carga la app (la migración V2) y la tabla de referencia (plan-2023.csv). */
 final class PlanDeEstudios {
 
     /** Lo que pide una materia, con las correlativas identificadas por id. */
@@ -28,9 +28,9 @@ final class PlanDeEstudios {
 
     private PlanDeEstudios() {}
 
-    /** Las materias tal como quedan al cargar data.sql, con sus correlativas enlazadas. */
+    /** Las materias tal como quedan al aplicar la migración, con sus correlativas enlazadas. */
     static Map<Integer, Materia> deLaApp() {
-        String sql = leer("/db/data.sql");
+        String sql = leer("/db/migration/V2__plan_2023.sql");
         Map<Integer, Materia> plan = new TreeMap<>();
 
         for (Matcher m = MATERIA.matcher(sql); m.find(); ) {

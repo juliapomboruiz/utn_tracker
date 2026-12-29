@@ -1,21 +1,6 @@
--- Script para PostgreSQL. Ejecutar conectado a la base de la app.
+-- Materias y correlatividades del Plan 2023, con las electivas de diciembre de 2026.
 
--- 1. LIMPIEZA DE TABLAS (En orden correcto por las claves foráneas)
-DELETE FROM materia_estado;
-DELETE FROM correlatividad;
-DELETE FROM materia;
-DELETE FROM usuario;
-
--- Reseteamos el contador de ID para que el usuario siempre sea el ID 1
-ALTER SEQUENCE IF EXISTS usuario_id_seq RESTART WITH 1;
-
--- 2. CREACIÓN DEL USUARIO
--- Email: admin@admin.com
--- Password: admin123
-INSERT INTO usuario (email, password, nombre, rol) 
-VALUES ('admin@admin.com', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iAt6Z5EHsM8lE9lBOcd7QA8qkrjm', 'Admin', 'ADMIN');
-
--- 3. CARGA DE MATERIAS
+-- 1. MATERIAS
 -- AÑO 1
 INSERT INTO materia (id, nombre, anio, cuatrimestre, es_libre, es_configurable, es_electiva, creditos) VALUES
 (1, 'Análisis Matemático I', 1, 0, FALSE, FALSE, FALSE, 0),
@@ -99,7 +84,7 @@ INSERT INTO materia (id, nombre, anio, cuatrimestre, es_libre, es_configurable, 
 -- Electivas que ya no se dictan. Se conservan porque a quien las hizo le cuentan los créditos.
 UPDATE materia SET se_dicta = FALSE WHERE id IN (110, 112, 120, 121);
 
--- 4. CARGA DE CORRELATIVIDADES (CURSAR)
+-- 2. CORRELATIVIDADES: cursada para cursar (CURSAR)
 INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 (9, 1, 'CURSAR'), (9, 2, 'CURSAR'),
 (10, 1, 'CURSAR'), (10, 3, 'CURSAR'),
@@ -148,7 +133,7 @@ INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 -- Ya no se dictan:
 (110, 23, 'CURSAR'), (110, 19, 'CURSAR'), (110, 14, 'CURSAR'), (112, 9, 'CURSAR'), (112, 17, 'CURSAR'), (120, 31, 'CURSAR'), (120, 28, 'CURSAR'), (121, 33, 'CURSAR');
 
--- 5. CARGA DE CORRELATIVIDADES (APROBAR)
+-- 3. CORRELATIVIDADES: aprobada para cursar (APROBAR)
 INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 (18, 1, 'APROBAR'), (18, 2, 'APROBAR'),
 (19, 5, 'APROBAR'), (19, 6, 'APROBAR'),
@@ -185,7 +170,7 @@ INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 -- Ya no se dictan:
 (110, 23, 'APROBAR'), (110, 19, 'APROBAR'), (120, 31, 'APROBAR'), (121, 33, 'APROBAR');
 
--- 5b. CARGA DE CORRELATIVIDADES (RENDIR): solo electivas.
+-- 4. CORRELATIVIDADES: aprobada para rendir (RENDIR), solo electivas.
 -- En las obligatorias se pide lo mismo para cursar y para rendir.
 INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 (102, 6, 'RENDIR'),
@@ -209,8 +194,3 @@ INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 (123, 13, 'RENDIR'), (123, 14, 'RENDIR'), (123, 15, 'RENDIR'), (123, 16, 'RENDIR'), (123, 17, 'RENDIR'), (123, 18, 'RENDIR'),
 (123, 19, 'RENDIR'), (123, 20, 'RENDIR'), (123, 21, 'RENDIR'), (123, 22, 'RENDIR'), (123, 23, 'RENDIR'),
 (124, 14, 'RENDIR'), (124, 16, 'RENDIR');
-
--- 6. ESTADOS INICIALES (AHORA VINCULADOS AL USUARIO 1)
--- IMPORTANTE: Aquí está el cambio clave. Vinculamos el estado inicial al usuario ID 1
-INSERT INTO materia_estado (usuario_id, materia_id, estado)
-SELECT 1, id, 'PENDIENTE' FROM materia;
