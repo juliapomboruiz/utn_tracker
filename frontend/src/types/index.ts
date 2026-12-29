@@ -22,16 +22,6 @@ export interface Materia {
   excepcion: boolean;         // se registró sin cumplir correlatividades
 }
 
-export interface Progreso {
-  totalMaterias: number;
-  aprobadas: number;
-  enCurso: number;
-  pendientes: number;
-  porcentaje: number;
-  promedio: number | null;
-  creditosElectivas: number;
-}
-
 export interface UpdateEstadoPayload {
   estado: Estado;
   nota?: number | null;

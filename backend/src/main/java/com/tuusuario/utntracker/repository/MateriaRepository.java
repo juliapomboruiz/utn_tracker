@@ -14,6 +14,8 @@ public interface MateriaRepository extends JpaRepository<Materia, Integer> {
 
     List<Materia> findByAnioAndCuatrimestreOrderByIdAsc(Integer anio, Integer cuatrimestre);
 
+    long countByEsElectivaFalse();
+
     /**
      * Trae todas las materias con sus correlativas en un solo query.
      * FIX: Se eliminó LEFT JOIN FETCH m.estado porque Materia.estado es @OneToOne

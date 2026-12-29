@@ -4,14 +4,13 @@ import com.tuusuario.utntracker.dto.ProgresoDTO;
 import com.tuusuario.utntracker.service.ProgresoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/progreso")
-@CrossOrigin(origins = "http://localhost:3000")
 @RequiredArgsConstructor
 public class ProgresoController {
 
@@ -19,10 +18,10 @@ public class ProgresoController {
 
     /**
      * GET /api/progreso
-     * Retorna el resumen estadístico de la carrera.
+     * Retorna el avance del usuario autenticado.
      */
     @GetMapping
-    public ResponseEntity<ProgresoDTO> getProgreso() {
-        return ResponseEntity.ok(progresoService.getProgreso());
+    public ResponseEntity<ProgresoDTO> getProgreso(Authentication auth) {
+        return ResponseEntity.ok(progresoService.getProgreso(auth.getName()));
     }
 }

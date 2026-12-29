@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Estado, Materia } from '@/types';
-import { calcularFaltantes, getEstadoVisual } from './correlatividades';
+import { calcularFaltantes, getEstadoVisual, materiasAfectadas } from './correlatividades';
 
 function materia(id: number, estado: Estado, extra: Partial<Materia> = {}): Materia {
   return {
@@ -101,5 +101,38 @@ describe('electiva que ya no se dicta', () => {
     const m = materia(112, 'APROBADA', { seDicta: false });
     expect(getEstadoVisual(m, [m])).toBe('APROBADA');
     expect(calcularFaltantes(m, 'APROBADA', [m])).toEqual([]);
+  });
+});
+
+describe('materiasAfectadas', () => {
+  const fisica1 = materia(3, 'REGULAR');
+  const fisica2 = (extra: Partial<Materia> = {}, estado: Estado = 'CURSANDO') =>
+    materia(10, estado, { correlativasCursar: [3], ...extra });
+  const ids = (m: Materia, nuevo: Estado, materias: Materia[]) =>
+    materiasAfectadas(m, nuevo, materias).map(x => x.id);
+
+  it('avisa si una correlativa vuelve de Regular a Cursando y la otra ya está empezada', () => {
+    expect(ids(fisica1, 'CURSANDO', [fisica1, fisica2()])).toEqual([10]);
+  });
+
+  it('no avisa si el cambio sigue cumpliendo la correlativa', () => {
+    expect(ids(fisica1, 'APROBADA', [fisica1, fisica2()])).toEqual([]);
+  });
+
+  it('no avisa por materias pendientes ni por las registradas como excepción', () => {
+    expect(ids(fisica1, 'CURSANDO', [fisica1, fisica2({}, 'PENDIENTE')])).toEqual([]);
+    expect(ids(fisica1, 'CURSANDO', [fisica1, fisica2({ excepcion: true })])).toEqual([]);
+  });
+
+  it('no avisa si la correlativa ya no se cumplía antes del cambio', () => {
+    const cursando = materia(3, 'CURSANDO');
+    expect(ids(cursando, 'PENDIENTE', [cursando, fisica2()])).toEqual([]);
+  });
+
+  it('una electiva cursándose no se ve afectada por lo que pide solo para rendir', () => {
+    const dsi = materia(23, 'APROBADA');
+    const agiles = (estado: Estado) => materia(114, estado, { correlativasCursar: [23], correlativasRendir: [23] });
+    expect(ids(dsi, 'REGULAR', [dsi, agiles('CURSANDO')])).toEqual([]);
+    expect(ids(dsi, 'REGULAR', [dsi, agiles('APROBADA')])).toEqual([114]);
   });
 });

@@ -2,7 +2,6 @@ package com.tuusuario.utntracker.repository;
 
 import com.tuusuario.utntracker.domain.MateriaEstado;
 import com.tuusuario.utntracker.domain.Usuario;
-import com.tuusuario.utntracker.domain.enums.Estado;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -21,10 +20,6 @@ public interface MateriaEstadoRepository extends JpaRepository<MateriaEstado, Lo
     /** Todos los estados de un usuario. El JOIN FETCH evita una consulta extra por cada materia. */
     @Query("SELECT me FROM MateriaEstado me JOIN FETCH me.materia WHERE me.usuario = :usuario")
     List<MateriaEstado> findByUsuario(@Param("usuario") Usuario usuario);
-
-    List<MateriaEstado> findByEstado(Estado estado);
-
-    long countByEstado(Estado estado);
 
     /**
      * Crea en una sola consulta un estado PENDIENTE por cada materia del plan para el usuario.
