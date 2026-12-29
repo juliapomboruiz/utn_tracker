@@ -28,6 +28,7 @@ export default function EditarEstadoModal({ materia: m, materias, onSave, onClos
   const puedeGuardar = !saving && (!requiereExcepcion || excepcion);
 
   const hasNota = estado === 'REGULAR' || estado === 'APROBADA';
+  const rendir  = m.correlativasRendir ?? [];
   const nombre  = (id: number) => materias.find(x => x.id === id)?.nombre ?? `#${id}`;
 
   async function handleSave() {
@@ -149,10 +150,10 @@ export default function EditarEstadoModal({ materia: m, materias, onSave, onClos
         )}
 
         {/* Correlatividades */}
-        {(m.correlativasCursar.length > 0 || m.correlativasAprobar.length > 0) && (
+        {(m.correlativasCursar.length > 0 || m.correlativasAprobar.length > 0 || rendir.length > 0) && (
           <div style={{ background:'#060c16', borderRadius:9, padding:'10px 14px', marginBottom:18 }}>
             <p style={{ fontSize:10, color:'#2d3f55', margin:'0 0 6px', fontWeight:700, letterSpacing:0.5 }}>
-              CORRELATIVIDADES · PARA CURSAR Y RENDIR
+              CORRELATIVIDADES · PARA CURSAR{rendir.length === 0 && ' Y RENDIR'}
             </p>
             {m.correlativasCursar.length > 0 && (
               <p style={{ margin:'0 0 5px', fontSize:11, lineHeight:1.65 }}>
@@ -165,6 +166,17 @@ export default function EditarEstadoModal({ materia: m, materias, onSave, onClos
                 <span style={{ color:'#fbbf24', fontWeight:600 }}>Aprobada: </span>
                 <span style={{ color:'#7a4800' }}>{m.correlativasAprobar.map(nombre).join(', ')}</span>
               </p>
+            )}
+            {rendir.length > 0 && (
+              <>
+                <p style={{ fontSize:10, color:'#2d3f55', margin:'8px 0 6px', fontWeight:700, letterSpacing:0.5 }}>
+                  PARA RENDIR
+                </p>
+                <p style={{ margin:0, fontSize:11, lineHeight:1.65 }}>
+                  <span style={{ color:'#fbbf24', fontWeight:600 }}>Aprobada: </span>
+                  <span style={{ color:'#7a4800' }}>{rendir.map(nombre).join(', ')}</span>
+                </p>
+              </>
             )}
           </div>
         )}

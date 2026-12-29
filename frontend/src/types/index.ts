@@ -11,6 +11,7 @@ export interface Materia {
   esConfigurable: boolean;
   correlativasCursar: number[];
   correlativasAprobar: number[];
+  correlativasRendir?: number[]; // aprobadas para rendir (solo electivas)
   estado: Estado;
   nota: number | null;
   anioAcademico: number | null;

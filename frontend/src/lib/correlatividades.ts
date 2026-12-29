@@ -11,8 +11,17 @@ export interface Faltante {
   actual: Estado;
 }
 
-/** Correlativas de la materia que todavía no se cumplen. */
-function correlativasFaltantes(m: Materia, materias: Materia[]): Faltante[] {
+/**
+ * Correlativas que todavía no se cumplen. Para cursar se miran las cursadas y aprobadas;
+ * para rendir se suman las que tienen que estar aprobadas recién al rendir.
+ */
+function correlativasFaltantes(m: Materia, materias: Materia[], para: 'cursar' | 'rendir'): Faltante[] {
+  const aprobadas = Array.from(new Set([
+    ...m.correlativasAprobar,
+    ...(para === 'rendir' ? m.correlativasRendir ?? [] : []),
+  ]));
+  // Si una correlativa se pide cursada y también aprobada, alcanza con informar la más exigente
+  const cursadas = m.correlativasCursar.filter(id => !aprobadas.includes(id));
   const porId = new Map(materias.map(x => [x.id, x]));
   const faltantes = (ids: number[], requiere: Faltante['requiere'], validos: Estado[]) =>
     ids
@@ -25,18 +34,19 @@ function correlativasFaltantes(m: Materia, materias: Materia[]): Faltante[] {
       .filter(f => !validos.includes(f.actual));
 
   return [
-    ...faltantes(m.correlativasCursar, 'cursada', CUMPLE_CURSADA),
-    ...faltantes(m.correlativasAprobar, 'aprobada', ['APROBADA']),
+    ...faltantes(cursadas, 'cursada', CUMPLE_CURSADA),
+    ...faltantes(aprobadas, 'aprobada', ['APROBADA']),
   ];
 }
 
 /** Correlativas que faltan para pasar la materia al estado elegido. */
 export function calcularFaltantes(m: Materia, estado: Estado, materias: Materia[]): Faltante[] {
-  return estado === 'PENDIENTE' ? [] : correlativasFaltantes(m, materias);
+  if (estado === 'PENDIENTE') return [];
+  return correlativasFaltantes(m, materias, estado === 'APROBADA' ? 'rendir' : 'cursar');
 }
 
 /** Una materia pendiente se muestra DISPONIBLE si no le falta ninguna correlativa. */
 export function getEstadoVisual(m: Materia, materias: Materia[]): EstadoVisual {
   if (m.estado !== 'PENDIENTE') return m.estado;
-  return correlativasFaltantes(m, materias).length === 0 ? 'DISPONIBLE' : 'PENDIENTE';
+  return correlativasFaltantes(m, materias, 'cursar').length === 0 ? 'DISPONIBLE' : 'PENDIENTE';
 }
