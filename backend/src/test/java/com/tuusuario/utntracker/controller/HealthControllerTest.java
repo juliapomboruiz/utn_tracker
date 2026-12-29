@@ -7,8 +7,8 @@ import com.tuusuario.utntracker.service.UserDetailsServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -24,9 +24,9 @@ class HealthControllerTest {
 
     @Autowired MockMvc mockMvc;
 
-    @MockBean HealthService healthService;
-    @MockBean JwtService jwtService;                         // los necesita el filtro JWT
-    @MockBean UserDetailsServiceImpl userDetailsService;
+    @MockitoBean HealthService healthService;
+    @MockitoBean JwtService jwtService;                         // los necesita el filtro JWT
+    @MockitoBean UserDetailsServiceImpl userDetailsService;
 
     @Test
     @DisplayName("GET /health responde 200 sin token cuando la base está disponible")

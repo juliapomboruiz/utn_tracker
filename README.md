@@ -10,7 +10,7 @@ Aplicación web para que estudiantes de Ingeniería en Sistemas de Información 
 [**Abrir la app →**](https://utntracker.vercel.app/login)
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-3-6DB33F?logo=springboot&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-6DB33F?logo=springboot&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
@@ -72,14 +72,14 @@ Las electivas que la facultad dejó de dictar no se borran: quedan marcadas *No 
 ```mermaid
 flowchart LR
     U[Navegador] --> F["Frontend<br/>Next.js 14 · TypeScript<br/>(Vercel)"]
-    F -- "API REST + JWT" --> B["Backend<br/>Spring Boot 3 · Java 21<br/>(Render, Docker)"]
+    F -- "API REST + JWT" --> B["Backend<br/>Spring Boot 4 · Java 21<br/>(Render, Docker)"]
     B -- JPA / Hibernate --> D[("PostgreSQL<br/>(Supabase)")]
 ```
 
 | Capa | Tecnologías |
 |---|---|
 | Frontend | Next.js 14 (App Router), React, TypeScript; grafo dibujado con SVG propio |
-| Backend | Java 21, Spring Boot 3, Spring Security con JWT, Spring Data JPA, Lombok |
+| Backend | Java 21, Spring Boot 4, Spring Security con JWT, Spring Data JPA, Lombok |
 | Base de datos | PostgreSQL |
 | Migraciones | Flyway |
 | Tests | JUnit 5, Mockito y Testcontainers en el backend, Vitest en el frontend |
