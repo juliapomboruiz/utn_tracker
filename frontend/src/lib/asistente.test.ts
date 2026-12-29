@@ -1,0 +1,64 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { aBloques, preguntarAsistente } from './asistente';
+
+const respuesta = (status: number, cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status });
+
+describe('preguntarAsistente', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('localStorage', { getItem: () => 'un-token' });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('manda solo la pregunta, con la sesión en el encabezado', async () => {
+    fetchMock.mockResolvedValue(respuesta(200, { respuesta: 'Física II', preguntasRestantes: 19 }));
+
+    await expect(preguntarAsistente('¿Qué puedo cursar?'))
+      .resolves.toEqual({ respuesta: 'Física II', preguntasRestantes: 19 });
+
+    const [url, opciones] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/api\/asistente$/);
+    expect(opciones.headers.Authorization).toBe('Bearer un-token');
+    expect(JSON.parse(opciones.body)).toEqual({ pregunta: '¿Qué puedo cursar?' });
+  });
+
+  it.each([429, 503])('con un %i muestra el mensaje del backend', async status => {
+    fetchMock.mockResolvedValue(respuesta(status, { error: 'Mensaje del backend' }));
+    await expect(preguntarAsistente('Hola')).rejects.toThrow('Mensaje del backend');
+  });
+
+  it('avisa si la sesión venció', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 403 }));
+    await expect(preguntarAsistente('Hola')).rejects.toThrow('Tu sesión venció');
+  });
+
+  it('da un mensaje entendible si no hay conexión o el error no trae detalle', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(preguntarAsistente('Hola')).rejects.toThrow('No pudimos conectarnos');
+
+    fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 502 }));
+    await expect(preguntarAsistente('Hola')).rejects.toThrow('No pudimos obtener una respuesta');
+  });
+});
+
+describe('aBloques', () => {
+  it('separa párrafos, listas y negritas', () => {
+    expect(aBloques('Podés cursar:\n\n- **Física II** (anual)\n- Economía\n\nSuerte.')).toEqual([
+      { tipo: 'parrafo', contenido: [{ texto: 'Podés cursar:', negrita: false }] },
+      { tipo: 'lista', items: [
+        [{ texto: 'Física II', negrita: true }, { texto: ' (anual)', negrita: false }],
+        [{ texto: 'Economía', negrita: false }],
+      ] },
+      { tipo: 'parrafo', contenido: [{ texto: 'Suerte.', negrita: false }] },
+    ]);
+  });
+
+  it('deja el HTML como texto común', () => {
+    expect(aBloques('<b>hola</b>'))
+      .toEqual([{ tipo: 'parrafo', contenido: [{ texto: '<b>hola</b>', negrita: false }] }]);
+  });
+});
