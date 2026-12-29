@@ -17,7 +17,7 @@ Aplicación web para que estudiantes de Ingeniería en Sistemas de Información 
 
 </div>
 
-> El backend corre en el plan gratuito de Render: si estuvo un rato sin uso, el primer ingreso puede tardar hasta un minuto en responder.
+> El backend corre en el plan gratuito de Render: si estuvo un rato sin uso, el primer ingreso puede tardar cerca de un minuto. Mientras tanto, la app muestra el aviso "Despertando el servidor" y se abre sola cuando está lista.
 
 ![Grilla de la carrera con el estado de cada materia](docs/screenshots/grilla.png)
 
@@ -72,22 +72,25 @@ flowchart LR
 | Frontend | Next.js 14 (App Router), React, TypeScript; grafo dibujado con SVG propio |
 | Backend | Java 21, Spring Boot 3, Spring Security con JWT, Spring Data JPA, Lombok |
 | Base de datos | PostgreSQL |
-| Tests | JUnit 5 y Mockito |
-| Infraestructura | Docker, Vercel, Render, Supabase |
+| Tests | JUnit 5 y Mockito en el backend, Vitest en el frontend |
+| Infraestructura | Docker, Vercel, Render, Supabase, GitHub Actions |
 
 ### Algunas decisiones técnicas
 
 - **Autenticación sin estado** con JWT: el backend no guarda sesiones y cada pedido viaja con su token.
 - **Registro transaccional y en una sola consulta.** Al crear la cuenta, el estado inicial de todas las materias se inserta con un único `INSERT … SELECT`, dentro de la misma transacción que el usuario: o se guarda todo, o nada.
 - **Correlatividades de solo lectura.** Las dos relaciones de `Materia` con la tabla `correlatividad` están marcadas como `@Immutable`, así Hibernate nunca reescribe los datos del plan.
+- **Disponibilidad con planes gratuitos.** Render apaga el backend tras 15 minutos sin tráfico y Supabase pausa la base si tiene poca actividad en 7 días. Un [workflow de GitHub Actions](.github/workflows/keep-alive.yml) llama a `/health` tres veces por día, y ese endpoint hace una consulta real a una tabla. Si la base no responde devuelve `503`, el workflow falla y GitHub avisa por mail.
+- **Aviso de arranque sin demorar a nadie.** El frontend consulta `/health` al abrirse, pero solo muestra el aviso si la respuesta tarda más de 2 segundos.
 - **Capas separadas:** Controller → Service → Repository, con DTOs para no exponer las entidades.
 
 ## API
 
-Todos los endpoints, salvo los de `/api/auth`, requieren el encabezado `Authorization: Bearer <token>`.
+Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabezado `Authorization: Bearer <token>`.
 
 | Método | Endpoint | Descripción |
 |---|---|---|
+| `GET` | `/health` | Estado del backend y de la base. `200` si responden, `503` si la base no está disponible. |
 | `POST` | `/api/auth/register` | Crea la cuenta e inicializa el plan. Devuelve un JWT. |
 | `POST` | `/api/auth/login` | Inicia sesión. Devuelve un JWT. |
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
@@ -138,8 +141,8 @@ La app queda en `http://localhost:3000`.
 ### Tests
 
 ```bash
-cd backend
-mvn test
+cd backend && mvn test
+cd frontend && npm test
 ```
 
 ## Estructura del repositorio
