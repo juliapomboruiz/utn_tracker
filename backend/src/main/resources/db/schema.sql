@@ -32,7 +32,7 @@ CREATE TABLE materia (
 CREATE TABLE correlatividad (
     materia_id      INT NOT NULL,
     correlativa_id  INT NOT NULL,
-    tipo            ENUM('CURSAR', 'APROBAR') NOT NULL,
+    tipo            ENUM('CURSAR', 'APROBAR', 'RENDIR') NOT NULL,
     PRIMARY KEY (materia_id, correlativa_id, tipo),
     FOREIGN KEY (materia_id)     REFERENCES materia(id),
     FOREIGN KEY (correlativa_id) REFERENCES materia(id)
