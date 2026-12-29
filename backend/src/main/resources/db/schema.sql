@@ -25,7 +25,8 @@ CREATE TABLE materia (
     es_libre         BOOLEAN     NOT NULL DEFAULT FALSE,
     es_configurable  BOOLEAN     NOT NULL DEFAULT FALSE,
     es_electiva      BOOLEAN     NOT NULL DEFAULT FALSE,
-    creditos         INT         NOT NULL DEFAULT 0
+    creditos         INT         NOT NULL DEFAULT 0,
+    se_dicta         BOOLEAN     NOT NULL DEFAULT TRUE
 );
 
 -- 3. Tabla de CORRELATIVIDADES 

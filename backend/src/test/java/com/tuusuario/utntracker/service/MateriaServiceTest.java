@@ -99,6 +99,22 @@ class MateriaServiceTest {
         assertThat(dto.getCorrelativasRendir()).containsExactly(23);
     }
 
+    @Test
+    @DisplayName("getAll informa si una electiva ya no se dicta y conserva lo que registró el alumno")
+    void getAll_electivaQueNoSeDicta() {
+        materia.setSeDicta(false);
+        estadoEntity.setEstado(Estado.APROBADA);
+
+        when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+        when(materiaRepository.findAllWithCorrelativas()).thenReturn(List.of(materia));
+        when(estadoRepository.findByUsuario(usuario)).thenReturn(List.of(estadoEntity));
+
+        var dto = service.getAll(EMAIL).get(0);
+
+        assertThat(dto.getSeDicta()).isFalse();
+        assertThat(dto.getEstado()).isEqualTo(Estado.APROBADA);
+    }
+
     private static Materia materiaConId(int id) {
         var m = new Materia();
         m.setId(id);

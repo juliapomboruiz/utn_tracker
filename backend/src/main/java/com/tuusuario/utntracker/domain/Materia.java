@@ -40,6 +40,13 @@ public class Materia {
     @Column(nullable = false)
     private Integer creditos = 0;
 
+    /**
+     * false = electiva que la facultad dejó de dictar. No se borra porque a quien la hizo
+     * le siguen contando los créditos. El default permite agregar la columna a una tabla con datos.
+     */
+    @Column(name = "se_dicta", nullable = false, columnDefinition = "boolean default true")
+    private Boolean seDicta = true;
+
     // ── Correlatividades para CURSAR ───────────────────────────────────────────
     @ManyToMany
     @JoinTable(

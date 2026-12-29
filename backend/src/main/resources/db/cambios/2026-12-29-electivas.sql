@@ -15,15 +15,14 @@ UPDATE materia SET creditos = 8 WHERE id = 118;
 UPDATE materia SET creditos = 8 WHERE id = 123;
 UPDATE materia SET nombre = 'Adm. de Proyectos de TI', anio = 4 WHERE id = 104;
 UPDATE materia SET nombre = 'Transformación Digital', anio = 4 WHERE id = 107;
-UPDATE materia SET nombre = 'Metodologías Ágiles' WHERE id = 114;
 
 -- 3. Electivas nuevas
 INSERT INTO materia (id, nombre, anio, cuatrimestre, es_libre, es_configurable, es_electiva, creditos) VALUES
 (124, 'Fundamentos de Desarrollo Backend', 4, 2, FALSE, FALSE, TRUE, 4),
 (125, 'Representación Gráfica para Ing. en Sist.', 4, 2, FALSE, FALSE, TRUE, 4);
 
--- 4. Correlatividades de todas las electivas, según la tabla nueva
-DELETE FROM correlatividad WHERE materia_id > 100;
+-- 4. Correlatividades de las electivas que se dictan, según la tabla nueva
+DELETE FROM correlatividad WHERE materia_id > 100 AND materia_id NOT IN (110, 112, 120, 121);
 INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 (102, 6, 'CURSAR'),
 (103, 102, 'CURSAR'),
@@ -84,15 +83,8 @@ INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 
 -- 5. Electivas que ya no se dictan: Apps Móviles, Estadística Aplicada,
 --    Inteligencia Computacional e Inteligencia de Negocio.
---    Si algún alumno ya tiene una registrada, el script se corta sin cambiar nada.
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM materia_estado
-               WHERE materia_id IN (110, 112, 120, 121) AND estado <> 'PENDIENTE') THEN
-        RAISE EXCEPTION 'Hay alumnos con una electiva dada de baja registrada';
-    END IF;
-END $$;
-DELETE FROM materia_estado WHERE materia_id IN (110, 112, 120, 121);
-DELETE FROM materia WHERE id IN (110, 112, 120, 121);
+--    No se borran: a quien ya las hizo le siguen contando los créditos.
+ALTER TABLE materia ADD COLUMN IF NOT EXISTS se_dicta BOOLEAN NOT NULL DEFAULT TRUE;
+UPDATE materia SET se_dicta = FALSE WHERE id IN (110, 112, 120, 121);
 
 COMMIT;

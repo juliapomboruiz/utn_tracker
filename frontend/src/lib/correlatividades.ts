@@ -45,8 +45,9 @@ export function calcularFaltantes(m: Materia, estado: Estado, materias: Materia[
   return correlativasFaltantes(m, materias, estado === 'APROBADA' ? 'rendir' : 'cursar');
 }
 
-/** Una materia pendiente se muestra DISPONIBLE si no le falta ninguna correlativa. */
+/** Una materia pendiente se muestra DISPONIBLE si se dicta y no le falta ninguna correlativa. */
 export function getEstadoVisual(m: Materia, materias: Materia[]): EstadoVisual {
   if (m.estado !== 'PENDIENTE') return m.estado;
+  if (m.seDicta === false) return 'PENDIENTE';
   return correlativasFaltantes(m, materias, 'cursar').length === 0 ? 'DISPONIBLE' : 'PENDIENTE';
 }

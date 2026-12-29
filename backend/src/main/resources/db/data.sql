@@ -78,19 +78,26 @@ INSERT INTO materia (id, nombre, anio, cuatrimestre, es_libre, es_configurable, 
 (107, 'Transformación Digital', 4, 2, FALSE, FALSE, TRUE, 4),
 (108, 'Sistemas de Representación', 3, 2, FALSE, FALSE, TRUE, 6),
 (109, 'Innovación y Emprendedorismo', 4, 2, FALSE, FALSE, TRUE, 6),
+(110, 'Desarrollo de Aplicaciones Móviles', 4, 2, FALSE, FALSE, TRUE, 6),
 (111, 'Dinámica de Sistemas', 4, 1, FALSE, FALSE, TRUE, 6),
+(112, 'Estadística Aplicada', 4, 1, FALSE, FALSE, TRUE, 4),
 (113, 'Ética Profesional', 4, 0, FALSE, FALSE, TRUE, 4),
-(114, 'Metodologías Ágiles', 4, 1, FALSE, FALSE, TRUE, 4),
+(114, 'Métodos Ágiles para Des. de Software', 4, 1, FALSE, FALSE, TRUE, 4),
 (115, 'Programación Concurrente', 4, 2, FALSE, FALSE, TRUE, 6),
 (116, 'Taller de Redes', 4, 2, FALSE, FALSE, TRUE, 4),
 (117, 'Auditoría Informática', 5, 2, FALSE, FALSE, TRUE, 6),
 (118, 'Desarrollo de Aplicaciones en la Nube', 5, 1, FALSE, FALSE, TRUE, 8),
 (119, 'Diseño de Software Basado en Arq.', 5, 1, FALSE, FALSE, TRUE, 6),
+(120, 'Inteligencia Computacional', 5, 2, FALSE, FALSE, TRUE, 6),
+(121, 'Inteligencia de Negocio', 5, 2, FALSE, FALSE, TRUE, 6),
 (122, 'Virtualización y Sist. Operativos Avz.', 5, 1, FALSE, FALSE, TRUE, 6),
 (123, 'Seminario Integrador', 3, 2, FALSE, FALSE, TRUE, 8),
 (124, 'Fundamentos de Desarrollo Backend', 4, 2, FALSE, FALSE, TRUE, 4),
 (125, 'Representación Gráfica para Ing. en Sist.', 4, 2, FALSE, FALSE, TRUE, 4);
 
+
+-- Electivas que ya no se dictan. Se conservan porque a quien las hizo le cuentan los créditos.
+UPDATE materia SET se_dicta = FALSE WHERE id IN (110, 112, 120, 121);
 
 -- 4. CARGA DE CORRELATIVIDADES (CURSAR)
 INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
@@ -137,7 +144,9 @@ INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 (122, 12, 'CURSAR'), (122, 26, 'CURSAR'),
 (123, 16, 'CURSAR'),
 (124, 20, 'CURSAR'), (124, 23, 'CURSAR'),
-(125, 26, 'CURSAR');
+(125, 26, 'CURSAR'),
+-- Ya no se dictan:
+(110, 23, 'CURSAR'), (110, 19, 'CURSAR'), (110, 14, 'CURSAR'), (112, 9, 'CURSAR'), (112, 17, 'CURSAR'), (120, 31, 'CURSAR'), (120, 28, 'CURSAR'), (121, 33, 'CURSAR');
 
 -- 5. CARGA DE CORRELATIVIDADES (APROBAR)
 INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
@@ -172,7 +181,9 @@ INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 (119, 16, 'APROBAR'), (119, 23, 'APROBAR'),
 (122, 4, 'APROBAR'), (122, 15, 'APROBAR'),
 (123, 6, 'APROBAR'), (123, 8, 'APROBAR'), (123, 13, 'APROBAR'), (123, 14, 'APROBAR'),
-(124, 14, 'APROBAR'), (124, 16, 'APROBAR');
+(124, 14, 'APROBAR'), (124, 16, 'APROBAR'),
+-- Ya no se dictan:
+(110, 23, 'APROBAR'), (110, 19, 'APROBAR'), (120, 31, 'APROBAR'), (121, 33, 'APROBAR');
 
 -- 5b. CARGA DE CORRELATIVIDADES (RENDIR): solo electivas.
 -- En las obligatorias se pide lo mismo para cursar y para rendir.

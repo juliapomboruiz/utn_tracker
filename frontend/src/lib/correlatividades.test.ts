@@ -63,7 +63,7 @@ describe('calcularFaltantes', () => {
 });
 
 describe('electivas que piden algo distinto para rendir', () => {
-  // Metodologías Ágiles: DSI cursada para cursar y aprobada para rendir
+  // Métodos Ágiles: DSI cursada para cursar y aprobada para rendir
   const agiles = materia(114, 'PENDIENTE', { correlativasCursar: [23], correlativasRendir: [23] });
   const conDsi = (estado: Estado) => [materia(23, estado), agiles];
 
@@ -88,5 +88,18 @@ describe('electivas que piden algo distinto para rendir', () => {
   it('no repite una correlativa pedida cursada y aprobada', () => {
     const m = materia(115, 'PENDIENTE', { correlativasCursar: [15], correlativasAprobar: [15] });
     expect(calcularFaltantes(m, 'CURSANDO', [materia(15, 'CURSANDO'), m])).toHaveLength(1);
+  });
+});
+
+describe('electiva que ya no se dicta', () => {
+  it('nunca aparece disponible, aunque no le falten correlativas', () => {
+    const m = materia(112, 'PENDIENTE', { seDicta: false });
+    expect(getEstadoVisual(m, [m])).toBe('PENDIENTE');
+  });
+
+  it('se puede registrar y conserva su estado si ya la hiciste', () => {
+    const m = materia(112, 'APROBADA', { seDicta: false });
+    expect(getEstadoVisual(m, [m])).toBe('APROBADA');
+    expect(calcularFaltantes(m, 'APROBADA', [m])).toEqual([]);
   });
 });

@@ -18,6 +18,7 @@ export interface Materia {
   cuatrimestreCursado: number | null;
   esElectiva: boolean;
   creditos: number;
+  seDicta?: boolean;          // false = electiva que la facultad dejó de dictar
   excepcion: boolean;         // se registró sin cumplir correlatividades
 }
 

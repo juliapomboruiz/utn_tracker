@@ -58,9 +58,11 @@ La app sigue la tabla del Plan 2023. En las obligatorias, los requisitos son los
 
 Por ejemplo, para cursar o rendir Física II alcanza con tener cursadas Análisis Matemático I y Física I. Mientras Física I esté en *Cursando*, Física II sigue pendiente: se habilita cuando la pasás a *Regular*.
 
-Las **electivas** pueden pedir algo más **para rendir**. Metodologías Ágiles, por ejemplo, se cursa con Diseño de Sistemas regular, pero para aprobarla hay que tener Diseño de Sistemas aprobada. Por eso la tabla `correlatividad` tiene tres tipos: `CURSAR` (cursada para cursar), `APROBAR` (aprobada para cursar) y `RENDIR` (aprobada para rendir). La app controla las de `RENDIR` recién cuando marcás la materia como *Aprobada*.
+Las **electivas** pueden pedir algo más **para rendir**. Métodos Ágiles, por ejemplo, se cursa con Diseño de Sistemas regular, pero para aprobarla hay que tener Diseño de Sistemas aprobada. Por eso la tabla `correlatividad` tiene tres tipos: `CURSAR` (cursada para cursar), `APROBAR` (aprobada para cursar) y `RENDIR` (aprobada para rendir). La app controla las de `RENDIR` recién cuando marcás la materia como *Aprobada*.
 
 Los créditos de las electivas son el doble de las horas semanales que publica la facultad: las 20 horas requeridas son los 40 créditos de la app.
+
+Las electivas que la facultad dejó de dictar no se borran: quedan marcadas *No se dicta* (`materia.se_dicta`), nunca aparecen como disponibles y, si ya las hiciste, te siguen sumando créditos.
 
 ## Arquitectura
 

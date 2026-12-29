@@ -26,6 +26,7 @@ public class MateriaDTO {
     private final Boolean esConfigurable;
     private final Boolean esElectiva;
     private final Integer creditos;
+    private final Boolean seDicta;
 
     private final List<Integer> correlativasCursar;
     private final List<Integer> correlativasAprobar;
@@ -47,6 +48,7 @@ public class MateriaDTO {
         this.esConfigurable = m.getEsConfigurable();
         this.esElectiva     = m.getEsElectiva();
         this.creditos       = m.getCreditos();
+        this.seDicta        = m.getSeDicta();
 
         this.correlativasCursar  = m.getCorrelativasCursar().stream()
                                     .map(Materia::getId).toList();
