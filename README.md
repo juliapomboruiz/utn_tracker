@@ -81,7 +81,8 @@ flowchart LR
 | Frontend | Next.js 14 (App Router), React, TypeScript; grafo dibujado con SVG propio |
 | Backend | Java 21, Spring Boot 3, Spring Security con JWT, Spring Data JPA, Lombok |
 | Base de datos | PostgreSQL |
-| Tests | JUnit 5 y Mockito en el backend, Vitest en el frontend |
+| Migraciones | Flyway |
+| Tests | JUnit 5, Mockito y Testcontainers en el backend, Vitest en el frontend |
 | Infraestructura | Docker, Vercel, Render, Supabase, GitHub Actions |
 
 ### Algunas decisiones técnicas
@@ -91,6 +92,8 @@ flowchart LR
 - **La regla de correlatividades no toca la base.** `CorrelatividadService` recibe la materia y los estados del alumno, y devuelve qué falta. Al no depender de nada, se prueba sin mocks y la puede usar cualquier otro servicio.
 - **El plan completo está bajo test.** Un test compara el plan que carga la app con una [tabla de referencia](backend/src/test/resources/plan-2023.csv), y otro recorre cada correlativa y comprueba que alcance con ella para habilitar o bloquear la materia.
 - **Correlatividades de solo lectura.** Las tres relaciones de `Materia` con la tabla `correlatividad` están marcadas como `@Immutable`, así Hibernate nunca reescribe los datos del plan.
+- **Migraciones con Flyway.** Cada cambio de la base es un archivo numerado en [`db/migration`](backend/src/main/resources/db/migration), que se aplica solo al arrancar y queda anotado. Hibernate ya no modifica las tablas: solo valida que coincidan con las entidades (`ddl-auto=validate`), y si no coinciden la app no arranca.
+- **Flyway sobre una base con datos.** Producción ya tenía tablas, así que Flyway toma ese estado como punto de partida (*baseline*) y aplica solo las migraciones nuevas.
 - **Disponibilidad con planes gratuitos.** Render apaga el backend tras 15 minutos sin tráfico y Supabase pausa la base si tiene poca actividad en 7 días. Un [workflow de GitHub Actions](.github/workflows/keep-alive.yml) llama a `/health` tres veces por día, y ese endpoint hace una consulta real a una tabla. Si la base no responde devuelve `503`, el workflow falla y GitHub avisa por mail.
 - **Aviso de arranque sin demorar a nadie.** El frontend consulta `/health` al abrirse, pero solo muestra el aviso si la respuesta tarda más de 2 segundos.
 - **Capas separadas:** Controller → Service → Repository, con DTOs para no exponer las entidades.
@@ -114,11 +117,7 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabeza
 
 ### 1. Base de datos
 
-1. Creá una base vacía en PostgreSQL, por ejemplo `utn_tracker`.
-2. Al levantar el backend por primera vez, Hibernate crea las tablas (`spring.jpa.hibernate.ddl-auto=update`).
-3. Cargá el plan de estudios ejecutando [`backend/src/main/resources/db/data.sql`](backend/src/main/resources/db/data.sql).
-
-> `data.sql` arranca borrando todos los datos y crea un usuario de prueba. Usalo solo en una base nueva, nunca en producción.
+Creá una base vacía en PostgreSQL, por ejemplo `utn_tracker`. No hace falta nada más: al levantar el backend, Flyway crea las tablas y carga el plan de estudios. Después registrate desde la app.
 
 ### 2. Backend
 
@@ -156,7 +155,9 @@ cd backend && mvn test
 cd frontend && npm test
 ```
 
-GitHub Actions corre los dos en cada pull request y en cada cambio a `main` ([`tests.yml`](.github/workflows/tests.yml)).
+Los tests de integración usan un PostgreSQL real en Docker. Si no tenés Docker abierto, se saltean y el resto corre igual.
+
+GitHub Actions corre todos en cada pull request y en cada cambio a `main` ([`tests.yml`](.github/workflows/tests.yml)).
 
 ## Estructura del repositorio
 
@@ -166,8 +167,8 @@ utn_tracker/
 │   ├── Dockerfile
 │   └── src/
 │       ├── main/java/…       config · controller · domain · dto · repository · service
-│       ├── main/resources/   application.properties · db/data.sql · db/cambios/
-│       └── test/java/…       tests unitarios con Mockito
+│       ├── main/resources/   application.properties · db/migration/
+│       └── test/java/…       tests unitarios y de integración
 ├── frontend/                 App en Next.js
 │   └── src/
 │       ├── app/              páginas: login · register · grilla · grafo
@@ -181,7 +182,6 @@ utn_tracker/
 
 ## Próximos pasos
 
-- Tests de integración de la API.
 - Soporte para otras carreras y planes de estudio.
 
 ## Autora

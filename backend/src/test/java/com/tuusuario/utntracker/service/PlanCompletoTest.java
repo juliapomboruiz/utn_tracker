@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 import static com.tuusuario.utntracker.domain.enums.Estado.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** La regla aplicada al plan real, el que carga data.sql. */
+/** La regla aplicada al plan real, el que carga la migración V2. */
 class PlanCompletoTest {
 
     private static final Map<Integer, Materia> PLAN = PlanDeEstudios.deLaApp();
@@ -25,7 +25,7 @@ class PlanCompletoTest {
     private final CorrelatividadService service = new CorrelatividadService();
 
     @Test
-    @DisplayName("data.sql coincide, materia por materia, con la tabla de referencia")
+    @DisplayName("el plan de la app coincide, materia por materia, con la tabla de referencia")
     void datosDelPlan() {
         var referencia = PlanDeEstudios.deReferencia();
 
