@@ -1,7 +1,9 @@
 package com.tuusuario.utntracker.controller;
 
+import com.tuusuario.utntracker.asistente.AsistenteNoDisponibleException;
 import com.tuusuario.utntracker.service.CorrelatividadesPendientesException;
 import jakarta.persistence.EntityNotFoundException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -25,6 +28,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleCorrelatividades(CorrelatividadesPendientesException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
             .body(Map.of("error", ex.getMessage(), "faltantes", ex.getFaltantes()));
+    }
+
+    /** 503: el motivo real queda en el log del servidor; el usuario recibe un mensaje que le sirve. */
+    @ExceptionHandler(AsistenteNoDisponibleException.class)
+    public ResponseEntity<Map<String, String>> handleAsistente(AsistenteNoDisponibleException ex) {
+        if (ex.getCause() != null) log.warn("Falló el asistente", ex.getCause());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+            .body(Map.of("error", ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
