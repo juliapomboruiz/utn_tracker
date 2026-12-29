@@ -70,12 +70,12 @@ INSERT INTO materia (id, nombre, anio, cuatrimestre, es_libre, es_configurable, 
 -- ELECTIVAS (Incluye Seminario Integrador)
 INSERT INTO materia (id, nombre, anio, cuatrimestre, es_libre, es_configurable, es_electiva, creditos) VALUES
 (101, 'Química', 2, 1, FALSE, FALSE, TRUE, 6),
-(102, 'Programación Competitiva I', 2, 1, FALSE, FALSE, TRUE, 4),
-(103, 'Programación Competitiva II', 2, 2, FALSE, FALSE, TRUE, 4),
-(104, 'Adm. de Procesos de TI', 3, 1, FALSE, FALSE, TRUE, 6),
+(102, 'Programación Competitiva I', 2, 1, FALSE, FALSE, TRUE, 6),
+(103, 'Programación Competitiva II', 2, 2, FALSE, FALSE, TRUE, 6),
+(104, 'Adm. de Proyectos de TI', 4, 1, FALSE, FALSE, TRUE, 6),
 (105, 'Administración y Finanzas', 3, 2, FALSE, FALSE, TRUE, 6),
 (106, 'Bases de Datos NoSQL', 3, 2, FALSE, FALSE, TRUE, 6),
-(107, 'Nuevos Paradigmas de Gestión y TI', 3, 2, FALSE, FALSE, TRUE, 4),
+(107, 'Transformación Digital', 4, 2, FALSE, FALSE, TRUE, 4),
 (108, 'Sistemas de Representación', 3, 2, FALSE, FALSE, TRUE, 6),
 (109, 'Innovación y Emprendedorismo', 4, 2, FALSE, FALSE, TRUE, 6),
 (110, 'Desarrollo de Aplicaciones Móviles', 4, 2, FALSE, FALSE, TRUE, 6),
@@ -86,13 +86,18 @@ INSERT INTO materia (id, nombre, anio, cuatrimestre, es_libre, es_configurable, 
 (115, 'Programación Concurrente', 4, 2, FALSE, FALSE, TRUE, 6),
 (116, 'Taller de Redes', 4, 2, FALSE, FALSE, TRUE, 4),
 (117, 'Auditoría Informática', 5, 2, FALSE, FALSE, TRUE, 6),
-(118, 'Desarrollo de Aplicaciones en la Nube', 5, 1, FALSE, FALSE, TRUE, 6),
+(118, 'Desarrollo de Aplicaciones en la Nube', 5, 1, FALSE, FALSE, TRUE, 8),
 (119, 'Diseño de Software Basado en Arq.', 5, 1, FALSE, FALSE, TRUE, 6),
 (120, 'Inteligencia Computacional', 5, 2, FALSE, FALSE, TRUE, 6),
 (121, 'Inteligencia de Negocio', 5, 2, FALSE, FALSE, TRUE, 6),
 (122, 'Virtualización y Sist. Operativos Avz.', 5, 1, FALSE, FALSE, TRUE, 6),
-(123, 'Seminario Integrador', 3, 2, FALSE, FALSE, TRUE, 4); -- Agregada
+(123, 'Seminario Integrador', 3, 2, FALSE, FALSE, TRUE, 8),
+(124, 'Fundamentos de Desarrollo Backend', 4, 2, FALSE, FALSE, TRUE, 4),
+(125, 'Representación Gráfica para Ing. en Sist.', 4, 2, FALSE, FALSE, TRUE, 4);
 
+
+-- Electivas que ya no se dictan. Se conservan porque a quien las hizo le cuentan los créditos.
+UPDATE materia SET se_dicta = FALSE WHERE id IN (110, 112, 120, 121);
 
 -- 4. CARGA DE CORRELATIVIDADES (CURSAR)
 INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
@@ -121,26 +126,27 @@ INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 (33, 18, 'CURSAR'), (33, 27, 'CURSAR'),
 (34, 24, 'CURSAR'), (34, 30, 'CURSAR'),
 (35, 26, 'CURSAR'), (35, 30, 'CURSAR'),
-(102, 6, 'CURSAR'), (103, 102, 'CURSAR'),
-(105, 18, 'CURSAR'), (105, 16, 'CURSAR'), (105, 8, 'CURSAR'),
-(106, 19, 'CURSAR'), (106, 14, 'CURSAR'),
-(107, 19, 'CURSAR'),
+(102, 6, 'CURSAR'),
+(103, 102, 'CURSAR'),
+(104, 23, 'CURSAR'),
+(105, 16, 'CURSAR'), (105, 18, 'CURSAR'),
+(106, 19, 'CURSAR'),
+(107, 23, 'CURSAR'),
 (109, 16, 'CURSAR'),
-(110, 23, 'CURSAR'), (110, 19, 'CURSAR'), (110, 14, 'CURSAR'),
-(112, 9, 'CURSAR'), (112, 17, 'CURSAR'),
+(111, 17, 'CURSAR'),
 (113, 23, 'CURSAR'),
-(114, 23, 'CURSAR'),
+(114, 20, 'CURSAR'), (114, 23, 'CURSAR'),
 (115, 14, 'CURSAR'), (115, 15, 'CURSAR'),
 (116, 26, 'CURSAR'),
 (117, 17, 'CURSAR'), (117, 30, 'CURSAR'),
-(118, 25, 'CURSAR'), (118, 23, 'CURSAR'), (118, 19, 'CURSAR'),
-(119, 114, 'CURSAR'), (119, 23, 'CURSAR'),
-(120, 31, 'CURSAR'), (120, 28, 'CURSAR'),
-(121, 33, 'CURSAR'),
-(122, 26, 'CURSAR'), (122, 15, 'CURSAR'),
--- Correlativas Seminario Integrador:
-(123, 16, 'CURSAR'), (123, 6,  'CURSAR'), (123, 8,  'CURSAR'), 
-(123, 13, 'CURSAR'), (123, 14, 'CURSAR');
+(118, 25, 'CURSAR'), (118, 26, 'CURSAR'),
+(119, 25, 'CURSAR'), (119, 26, 'CURSAR'),
+(122, 12, 'CURSAR'), (122, 26, 'CURSAR'),
+(123, 16, 'CURSAR'),
+(124, 20, 'CURSAR'), (124, 23, 'CURSAR'),
+(125, 26, 'CURSAR'),
+-- Ya no se dictan:
+(110, 23, 'CURSAR'), (110, 19, 'CURSAR'), (110, 14, 'CURSAR'), (112, 9, 'CURSAR'), (112, 17, 'CURSAR'), (120, 31, 'CURSAR'), (120, 28, 'CURSAR'), (121, 33, 'CURSAR');
 
 -- 5. CARGA DE CORRELATIVIDADES (APROBAR)
 INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
@@ -160,19 +166,49 @@ INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
 (34, 18, 'APROBAR'),
 (35, 20, 'APROBAR'), (35, 21, 'APROBAR'),
 (36, 12, 'APROBAR'), (36, 20, 'APROBAR'), (36, 23, 'APROBAR'),
-(105, 18, 'APROBAR'), (105, 16, 'APROBAR'),
-(107, 19, 'APROBAR'),
+(103, 102, 'APROBAR'),
+(104, 16, 'APROBAR'),
+(105, 8, 'APROBAR'),
+(106, 5, 'APROBAR'), (106, 6, 'APROBAR'), (106, 8, 'APROBAR'),
 (109, 16, 'APROBAR'),
-(110, 23, 'APROBAR'), (110, 19, 'APROBAR'),
+(111, 8, 'APROBAR'), (111, 9, 'APROBAR'),
 (113, 23, 'APROBAR'),
-(114, 23, 'APROBAR'),
-(116, 26, 'APROBAR'),
+(114, 6, 'APROBAR'), (114, 13, 'APROBAR'), (114, 14, 'APROBAR'), (114, 16, 'APROBAR'),
+(115, 14, 'APROBAR'), (115, 15, 'APROBAR'),
+(116, 21, 'APROBAR'), (116, 26, 'APROBAR'),
 (117, 17, 'APROBAR'), (117, 30, 'APROBAR'),
-(118, 25, 'APROBAR'),
-(119, 23, 'APROBAR'),
-(120, 31, 'APROBAR'),
-(121, 33, 'APROBAR'),
-(122, 26, 'APROBAR');
+(118, 20, 'APROBAR'), (118, 23, 'APROBAR'),
+(119, 16, 'APROBAR'), (119, 23, 'APROBAR'),
+(122, 4, 'APROBAR'), (122, 15, 'APROBAR'),
+(123, 6, 'APROBAR'), (123, 8, 'APROBAR'), (123, 13, 'APROBAR'), (123, 14, 'APROBAR'),
+(124, 14, 'APROBAR'), (124, 16, 'APROBAR'),
+-- Ya no se dictan:
+(110, 23, 'APROBAR'), (110, 19, 'APROBAR'), (120, 31, 'APROBAR'), (121, 33, 'APROBAR');
+
+-- 5b. CARGA DE CORRELATIVIDADES (RENDIR): solo electivas.
+-- En las obligatorias se pide lo mismo para cursar y para rendir.
+INSERT INTO correlatividad (materia_id, correlativa_id, tipo) VALUES
+(102, 6, 'RENDIR'),
+(103, 102, 'RENDIR'),
+(104, 23, 'RENDIR'),
+(105, 16, 'RENDIR'), (105, 18, 'RENDIR'),
+(106, 13, 'RENDIR'), (106, 14, 'RENDIR'), (106, 16, 'RENDIR'),
+(107, 23, 'RENDIR'),
+(109, 16, 'RENDIR'),
+(111, 8, 'RENDIR'), (111, 9, 'RENDIR'),
+(113, 23, 'RENDIR'),
+(114, 23, 'RENDIR'),
+(115, 14, 'RENDIR'), (115, 15, 'RENDIR'),
+(116, 21, 'RENDIR'), (116, 26, 'RENDIR'),
+(117, 17, 'RENDIR'), (117, 30, 'RENDIR'),
+(118, 25, 'RENDIR'),
+(119, 16, 'RENDIR'), (119, 23, 'RENDIR'),
+(122, 12, 'RENDIR'), (122, 26, 'RENDIR'),
+(123, 1, 'RENDIR'), (123, 2, 'RENDIR'), (123, 3, 'RENDIR'), (123, 4, 'RENDIR'), (123, 5, 'RENDIR'), (123, 6, 'RENDIR'),
+(123, 7, 'RENDIR'), (123, 8, 'RENDIR'), (123, 9, 'RENDIR'), (123, 10, 'RENDIR'), (123, 11, 'RENDIR'), (123, 12, 'RENDIR'),
+(123, 13, 'RENDIR'), (123, 14, 'RENDIR'), (123, 15, 'RENDIR'), (123, 16, 'RENDIR'), (123, 17, 'RENDIR'), (123, 18, 'RENDIR'),
+(123, 19, 'RENDIR'), (123, 20, 'RENDIR'), (123, 21, 'RENDIR'), (123, 22, 'RENDIR'), (123, 23, 'RENDIR'),
+(124, 14, 'RENDIR'), (124, 16, 'RENDIR');
 
 -- 6. ESTADOS INICIALES (AHORA VINCULADOS AL USUARIO 1)
 -- IMPORTANTE: Aquí está el cambio clave. Vinculamos el estado inicial al usuario ID 1

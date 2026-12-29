@@ -11,12 +11,14 @@ export interface Materia {
   esConfigurable: boolean;
   correlativasCursar: number[];
   correlativasAprobar: number[];
+  correlativasRendir?: number[]; // aprobadas para rendir (solo electivas)
   estado: Estado;
   nota: number | null;
   anioAcademico: number | null;
   cuatrimestreCursado: number | null;
   esElectiva: boolean;
   creditos: number;
+  seDicta?: boolean;          // false = electiva que la facultad dejó de dictar
   excepcion: boolean;         // se registró sin cumplir correlatividades
 }
 

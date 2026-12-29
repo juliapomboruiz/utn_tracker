@@ -25,14 +25,15 @@ CREATE TABLE materia (
     es_libre         BOOLEAN     NOT NULL DEFAULT FALSE,
     es_configurable  BOOLEAN     NOT NULL DEFAULT FALSE,
     es_electiva      BOOLEAN     NOT NULL DEFAULT FALSE,
-    creditos         INT         NOT NULL DEFAULT 0
+    creditos         INT         NOT NULL DEFAULT 0,
+    se_dicta         BOOLEAN     NOT NULL DEFAULT TRUE
 );
 
 -- 3. Tabla de CORRELATIVIDADES 
 CREATE TABLE correlatividad (
     materia_id      INT NOT NULL,
     correlativa_id  INT NOT NULL,
-    tipo            ENUM('CURSAR', 'APROBAR') NOT NULL,
+    tipo            ENUM('CURSAR', 'APROBAR', 'RENDIR') NOT NULL,
     PRIMARY KEY (materia_id, correlativa_id, tipo),
     FOREIGN KEY (materia_id)     REFERENCES materia(id),
     FOREIGN KEY (correlativa_id) REFERENCES materia(id)

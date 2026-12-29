@@ -26,9 +26,11 @@ public class MateriaDTO {
     private final Boolean esConfigurable;
     private final Boolean esElectiva;
     private final Integer creditos;
+    private final Boolean seDicta;
 
     private final List<Integer> correlativasCursar;
     private final List<Integer> correlativasAprobar;
+    private final List<Integer> correlativasRendir;
 
     // Estado del alumno autenticado
     private final Estado     estado;
@@ -46,10 +48,13 @@ public class MateriaDTO {
         this.esConfigurable = m.getEsConfigurable();
         this.esElectiva     = m.getEsElectiva();
         this.creditos       = m.getCreditos();
+        this.seDicta        = m.getSeDicta();
 
         this.correlativasCursar  = m.getCorrelativasCursar().stream()
                                     .map(Materia::getId).toList();
         this.correlativasAprobar = m.getCorrelativasAprobar().stream()
+                                    .map(Materia::getId).toList();
+        this.correlativasRendir  = m.getCorrelativasRendir().stream()
                                     .map(Materia::getId).toList();
 
         // FIX: recibe el estado explícitamente, no via m.getEstado() que es ambiguo

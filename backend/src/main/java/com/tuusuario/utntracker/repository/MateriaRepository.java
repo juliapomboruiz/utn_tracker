@@ -24,6 +24,7 @@ public interface MateriaRepository extends JpaRepository<Materia, Integer> {
         SELECT DISTINCT m FROM Materia m
         LEFT JOIN FETCH m.correlativasCursar
         LEFT JOIN FETCH m.correlativasAprobar
+        LEFT JOIN FETCH m.correlativasRendir
         ORDER BY m.anio ASC, m.cuatrimestre ASC, m.id ASC
     """)
     List<Materia> findAllWithCorrelativas();

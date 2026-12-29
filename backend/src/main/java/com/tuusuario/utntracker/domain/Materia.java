@@ -40,6 +40,13 @@ public class Materia {
     @Column(nullable = false)
     private Integer creditos = 0;
 
+    /**
+     * false = electiva que la facultad dejó de dictar. No se borra porque a quien la hizo
+     * le siguen contando los créditos. El default permite agregar la columna a una tabla con datos.
+     */
+    @Column(name = "se_dicta", nullable = false, columnDefinition = "boolean default true")
+    private Boolean seDicta = true;
+
     // ── Correlatividades para CURSAR ───────────────────────────────────────────
     @ManyToMany
     @JoinTable(
@@ -65,6 +72,19 @@ public class Materia {
     @Immutable // solo lectura: las correlatividades se cargan por SQL, Hibernate nunca debe reescribirlas
     @SQLJoinTableRestriction("tipo = 'APROBAR'")
     private Set<Materia> correlativasAprobar = new HashSet<>();
+
+    // ── Correlatividades para RENDIR ───────────────────────────────────────────
+    @ManyToMany
+    @JoinTable(
+        name = "correlatividad",
+        joinColumns = @JoinColumn(name = "materia_id"),
+        inverseJoinColumns = @JoinColumn(name = "correlativa_id"),
+        foreignKey = @ForeignKey(name = "fk_corr_materia"),
+        inverseForeignKey = @ForeignKey(name = "fk_corr_correlativa")
+    )
+    @Immutable // solo lectura: las correlatividades se cargan por SQL, Hibernate nunca debe reescribirlas
+    @SQLJoinTableRestriction("tipo = 'RENDIR'")
+    private Set<Materia> correlativasRendir = new HashSet<>();
 
     // ELIMINADO: @OneToOne(mappedBy = "materia", fetch = FetchType.EAGER)
     // Ese campo causaba: "More than one row with the given identifier found"
