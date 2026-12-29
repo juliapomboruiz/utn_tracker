@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -32,6 +33,8 @@ class MateriaServiceTest {
     @Mock MateriaRepository       materiaRepository;
     @Mock MateriaEstadoRepository estadoRepository;
     @Mock UsuarioRepository       usuarioRepository; // FIX: agregado
+
+    @Spy CorrelatividadService    correlatividadService; // la regla real: es pura, no hace falta simularla
 
     @InjectMocks MateriaService service;
 
@@ -183,5 +186,61 @@ class MateriaServiceTest {
 
         assertThatThrownBy(() -> service.updateEstado(1, "noexiste@utn.edu.ar", request))
             .isInstanceOf(EntityNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("updateEstado rechaza el cambio y no guarda nada si faltan correlativas")
+    void updateEstado_faltanCorrelativas_noGuarda() {
+        prepararMateriaConCorrelativaCursando();
+
+        assertThatThrownBy(() -> service.updateEstado(1, EMAIL, pedido(Estado.CURSANDO, false)))
+            .isInstanceOfSatisfying(CorrelatividadesPendientesException.class, e ->
+                assertThat(e.getFaltantes()).extracting(Faltante::id).containsExactly(3));
+
+        assertThat(estadoEntity.getEstado()).isEqualTo(Estado.PENDIENTE);
+        verify(estadoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("updateEstado guarda igual si el alumno lo registra como excepción")
+    void updateEstado_faltanCorrelativas_conExcepcion() {
+        prepararMateriaConCorrelativaCursando();
+        when(estadoRepository.findByUsuarioAndMateriaId(usuario, 1)).thenReturn(Optional.of(estadoEntity));
+
+        var dto = service.updateEstado(1, EMAIL, pedido(Estado.CURSANDO, true));
+
+        assertThat(dto.getEstado()).isEqualTo(Estado.CURSANDO);
+        assertThat(dto.getExcepcion()).isTrue();
+        verify(estadoRepository).save(estadoEntity);
+    }
+
+    @Test
+    @DisplayName("updateEstado no marca excepción si no falta ninguna correlativa")
+    void updateEstado_sinFaltantes_noEsExcepcion() {
+        when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+        when(materiaRepository.findById(1)).thenReturn(Optional.of(materia));
+        when(estadoRepository.findByUsuarioAndMateriaId(usuario, 1)).thenReturn(Optional.of(estadoEntity));
+
+        assertThat(service.updateEstado(1, EMAIL, pedido(Estado.CURSANDO, true)).getExcepcion()).isFalse();
+    }
+
+    private void prepararMateriaConCorrelativaCursando() {
+        var correlativa = materiaConId(3);
+        materia.setCorrelativasCursar(Set.of(correlativa));
+
+        var cursando = new MateriaEstado();
+        cursando.setMateria(correlativa);
+        cursando.setEstado(Estado.CURSANDO);
+
+        when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+        when(materiaRepository.findById(1)).thenReturn(Optional.of(materia));
+        when(estadoRepository.findByUsuario(usuario)).thenReturn(List.of(estadoEntity, cursando));
+    }
+
+    private static UpdateEstadoRequest pedido(Estado estado, boolean excepcion) {
+        var request = new UpdateEstadoRequest();
+        request.setEstado(estado);
+        request.setExcepcion(excepcion);
+        return request;
     }
 }

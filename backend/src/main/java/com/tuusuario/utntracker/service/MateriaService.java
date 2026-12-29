@@ -25,6 +25,7 @@ public class MateriaService {
     private final MateriaRepository       materiaRepository;
     private final MateriaEstadoRepository estadoRepository;
     private final UsuarioRepository       usuarioRepository; // FIX: inyectado aquí, no en el Controller
+    private final CorrelatividadService   correlatividadService;
 
     /**
      * Retorna todas las materias con el estado del usuario autenticado.
@@ -60,6 +61,8 @@ public class MateriaService {
      * FIX #5: usa UpdateEstadoRequest (BigDecimal nota), elimina MateriaEstadoDTO.
      * FIX #6: limpia nota en estados que no la requieren.
      * FIX (respuesta): devuelve MateriaDTO, no la entidad cruda.
+     *
+     * Si faltan correlativas y el alumno no lo marcó como excepción, no guarda nada.
      */
     @Transactional
     public MateriaDTO updateEstado(Integer materiaId, String email, UpdateEstadoRequest request) {
@@ -69,6 +72,13 @@ public class MateriaService {
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Materia con id %d no encontrada".formatted(materiaId)
                 ));
+
+        List<Faltante> faltantes = correlatividadService.calcularFaltantes(
+                materia, request.getEstado(), estadosDe(usuario));
+        boolean porExcepcion = Boolean.TRUE.equals(request.getExcepcion());
+        if (!faltantes.isEmpty() && !porExcepcion) {
+            throw new CorrelatividadesPendientesException(materia.getNombre(), faltantes);
+        }
 
         MateriaEstado estado = estadoRepository.findByUsuarioAndMateriaId(usuario, materiaId)
                 .orElseGet(() -> {
@@ -90,9 +100,8 @@ public class MateriaService {
         estado.setAnioAcademico(request.getAnioAcademico());
         estado.setCuatrimestreCursado(request.getCuatrimestreCursado());
 
-        // Una materia PENDIENTE nunca es excepción; en el resto respetamos lo que confirmó el alumno
-        estado.setExcepcion(request.getEstado() != Estado.PENDIENTE
-                && Boolean.TRUE.equals(request.getExcepcion()));
+        // Solo es excepción si de verdad falta algo (una materia PENDIENTE nunca tiene faltantes)
+        estado.setExcepcion(!faltantes.isEmpty());
 
         estadoRepository.save(estado);
 
@@ -101,6 +110,11 @@ public class MateriaService {
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    private Map<Integer, Estado> estadosDe(Usuario usuario) {
+        return estadoRepository.findByUsuario(usuario).stream()
+                .collect(Collectors.toMap(me -> me.getMateria().getId(), MateriaEstado::getEstado));
+    }
 
     private Usuario resolverUsuario(String email) {
         return usuarioRepository.findByEmail(email)
