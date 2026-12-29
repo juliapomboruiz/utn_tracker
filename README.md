@@ -60,6 +60,8 @@ Por ejemplo, para cursar o rendir Física II alcanza con tener cursadas Análisi
 
 Las **electivas** pueden pedir algo más **para rendir**. Métodos Ágiles, por ejemplo, se cursa con Diseño de Sistemas regular, pero para aprobarla hay que tener Diseño de Sistemas aprobada. Por eso la tabla `correlatividad` tiene tres tipos: `CURSAR` (cursada para cursar), `APROBAR` (aprobada para cursar) y `RENDIR` (aprobada para rendir). La app controla las de `RENDIR` recién cuando marcás la materia como *Aprobada*.
 
+La regla está en el backend, en `CorrelatividadService`, y es la que decide: si faltan correlativas y no marcaste la excepción, el cambio no se guarda. El frontend la repite solo para mostrar al instante qué te falta mientras elegís el estado.
+
 Los créditos de las electivas son el doble de las horas semanales que publica la facultad: las 20 horas requeridas son los 40 créditos de la app.
 
 Las electivas que la facultad dejó de dictar no se borran: quedan marcadas *No se dicta* (`materia.se_dicta`), nunca aparecen como disponibles y, si ya las hiciste, te siguen sumando créditos.
@@ -85,6 +87,8 @@ flowchart LR
 
 - **Autenticación sin estado** con JWT: el backend no guarda sesiones y cada pedido viaja con su token.
 - **Registro transaccional y en una sola consulta.** Al crear la cuenta, el estado inicial de todas las materias se inserta con un único `INSERT … SELECT`, dentro de la misma transacción que el usuario: o se guarda todo, o nada.
+- **La regla de correlatividades no toca la base.** `CorrelatividadService` recibe la materia y los estados del alumno, y devuelve qué falta. Al no depender de nada, se prueba sin mocks y la puede usar cualquier otro servicio.
+- **El plan completo está bajo test.** Un test compara el plan que carga la app con una [tabla de referencia](backend/src/test/resources/plan-2023.csv), y otro recorre cada correlativa y comprueba que alcance con ella para habilitar o bloquear la materia.
 - **Correlatividades de solo lectura.** Las tres relaciones de `Materia` con la tabla `correlatividad` están marcadas como `@Immutable`, así Hibernate nunca reescribe los datos del plan.
 - **Disponibilidad con planes gratuitos.** Render apaga el backend tras 15 minutos sin tráfico y Supabase pausa la base si tiene poca actividad en 7 días. Un [workflow de GitHub Actions](.github/workflows/keep-alive.yml) llama a `/health` tres veces por día, y ese endpoint hace una consulta real a una tabla. Si la base no responde devuelve `503`, el workflow falla y GitHub avisa por mail.
 - **Aviso de arranque sin demorar a nadie.** El frontend consulta `/health` al abrirse, pero solo muestra el aviso si la respuesta tarda más de 2 segundos.
@@ -100,7 +104,7 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabeza
 | `POST` | `/api/auth/register` | Crea la cuenta e inicializa el plan. Devuelve un JWT. |
 | `POST` | `/api/auth/login` | Inicia sesión. Devuelve un JWT. |
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
-| `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. |
+| `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
 | `GET` | `/api/progreso` | Estadísticas de avance del usuario. |
 
 ## Correr el proyecto localmente
@@ -150,6 +154,8 @@ La app queda en `http://localhost:3000`.
 cd backend && mvn test
 cd frontend && npm test
 ```
+
+GitHub Actions corre los dos en cada pull request y en cada cambio a `main` ([`tests.yml`](.github/workflows/tests.yml)).
 
 ## Estructura del repositorio
 
