@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Materia, Estado, UpdateEstadoPayload, ESTADO_STYLES, EXCEPCION_COLOR } from '@/types';
-import { calcularFaltantes } from '@/lib/correlatividades';
+import { calcularFaltantes, materiasAfectadas } from '@/lib/correlatividades';
 
 interface Props {
   materia: Materia;
@@ -24,6 +24,7 @@ export default function EditarEstadoModal({ materia: m, materias, onSave, onClos
   const [excepcion, setExcepcion] = useState<boolean>(m.excepcion);
 
   const faltantes = useMemo(() => calcularFaltantes(m, estado, materias), [m, estado, materias]);
+  const afectadas = useMemo(() => materiasAfectadas(m, estado, materias), [m, estado, materias]);
   const requiereExcepcion = faltantes.length > 0;
   const puedeGuardar = !saving && (!requiereExcepcion || excepcion);
 
@@ -129,6 +130,24 @@ export default function EditarEstadoModal({ materia: m, materias, onSave, onClos
                 <strong>Registrar como excepción.</strong> La facultad me habilitó a cursarla o rendirla igual.
               </span>
             </label>
+          </div>
+        )}
+
+        {/* Materias que quedarían sin cumplir sus correlativas */}
+        {afectadas.length > 0 && (
+          <div role="status" style={{ background:'#f59e0b10', border:'1px solid #f59e0b55',
+            borderRadius:9, padding:'12px 14px', marginBottom:18, fontSize:11, lineHeight:1.6, color:'#cbd5e1' }}>
+            <p style={{ margin:'0 0 6px', fontSize:12, fontWeight:700, color:'#fbbf24' }}>
+              {afectadas.length === 1 ? 'Otra materia necesita' : `Otras ${afectadas.length} materias necesitan`} a esta
+            </p>
+            <ul style={{ margin:'0 0 6px', paddingLeft:16 }}>
+              {afectadas.map(a => (
+                <li key={a.id}>
+                  {a.nombre} <span style={{ color:'#64748b' }}>(está {ESTADO_STYLES[a.estado].label.toLowerCase()})</span>
+                </li>
+              ))}
+            </ul>
+            Si guardás, no cambian de estado, pero dejan de cumplir sus correlatividades. Revisalas después.
           </div>
         )}
 

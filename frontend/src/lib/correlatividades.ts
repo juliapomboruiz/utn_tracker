@@ -45,6 +45,20 @@ export function calcularFaltantes(m: Materia, estado: Estado, materias: Materia[
   return correlativasFaltantes(m, materias, estado === 'APROBADA' ? 'rendir' : 'cursar');
 }
 
+/**
+ * Materias ya empezadas o aprobadas que dejarían de cumplir sus correlativas si `m` pasa a `nuevo`.
+ * Sirve para avisar, no para bloquear: bajar un estado puede ser corregir un error de carga.
+ * Las que ya están registradas por excepción no se informan.
+ */
+export function materiasAfectadas(m: Materia, nuevo: Estado, materias: Materia[]): Materia[] {
+  const conCambio = materias.map(x => (x.id === m.id ? { ...x, estado: nuevo } : x));
+  const leFalta = (x: Materia, plan: Materia[]) =>
+    calcularFaltantes(x, x.estado, plan).some(f => f.id === m.id);
+
+  return materias.filter(x =>
+    x.id !== m.id && !x.excepcion && leFalta(x, conCambio) && !leFalta(x, materias));
+}
+
 /** Una materia pendiente se muestra DISPONIBLE si se dicta y no le falta ninguna correlativa. */
 export function getEstadoVisual(m: Materia, materias: Materia[]): EstadoVisual {
   if (m.estado !== 'PENDIENTE') return m.estado;
