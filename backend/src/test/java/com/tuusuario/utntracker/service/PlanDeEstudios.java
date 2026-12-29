@@ -17,19 +17,20 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Lee el plan para los tests: el que carga la app (la migración V2) y la tabla de referencia (plan-2023.csv). */
-final class PlanDeEstudios {
+public final class PlanDeEstudios {
 
     /** Lo que pide una materia, con las correlativas identificadas por id. */
     record Fila(String nombre, Set<Integer> cursadas, Set<Integer> aprobadas, Set<Integer> aprobadasParaRendir) {}
 
-    private static final Pattern MATERIA = Pattern.compile("(?m)^\\((\\d+), '([^']+)', \\d");
+    private static final Pattern MATERIA = Pattern.compile(
+            "(?m)^\\((\\d+), '([^']+)', (\\d), (\\d), (TRUE|FALSE), (TRUE|FALSE), (TRUE|FALSE), (\\d+)\\)");
     private static final Pattern CORRELATIVA = Pattern.compile("\\((\\d+), (\\d+), '(CURSAR|APROBAR|RENDIR)'\\)");
     private static final Pattern NO_SE_DICTAN = Pattern.compile("SET se_dicta = FALSE WHERE id IN \\(([^)]+)\\)");
 
     private PlanDeEstudios() {}
 
     /** Las materias tal como quedan al aplicar la migración, con sus correlativas enlazadas. */
-    static Map<Integer, Materia> deLaApp() {
+    public static Map<Integer, Materia> deLaApp() {
         String sql = leer("/db/migration/V2__plan_2023.sql");
         Map<Integer, Materia> plan = new TreeMap<>();
 
@@ -37,6 +38,10 @@ final class PlanDeEstudios {
             var materia = new Materia();
             materia.setId(Integer.valueOf(m.group(1)));
             materia.setNombre(m.group(2));
+            materia.setAnio(Integer.valueOf(m.group(3)));
+            materia.setCuatrimestre(Integer.valueOf(m.group(4)));
+            materia.setEsElectiva(Boolean.valueOf(m.group(7)));
+            materia.setCreditos(Integer.valueOf(m.group(8)));
             plan.put(materia.getId(), materia);
         }
         for (Matcher m = CORRELATIVA.matcher(sql); m.find(); ) {

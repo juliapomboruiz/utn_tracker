@@ -8,7 +8,7 @@ public record MateriaResumenDTO(String nombre, int anioDelPlan, String dictado, 
                                 int creditos, Estado estado) {
 
     public static MateriaResumenDTO from(Materia m, Estado estado) {
-        String dictado = switch (m.getCuatrimestre()) {
+        String dictado = Boolean.FALSE.equals(m.getSeDicta()) ? "ya no se dicta" : switch (m.getCuatrimestre()) {
             case 1  -> "primer cuatrimestre";
             case 2  -> "segundo cuatrimestre";
             default -> "anual";

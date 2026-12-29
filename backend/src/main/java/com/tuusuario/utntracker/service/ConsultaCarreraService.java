@@ -67,7 +67,7 @@ public class ConsultaCarreraService {
         Materia materia = encontradas.getFirst();
         return new RequisitosMateriaDTO(
                 resumen(materia, estados),
-                !Boolean.FALSE.equals(materia.getSeDicta()),
+                correlatividadService.puedeCursar(materia, estados),
                 correlatividadService.calcularFaltantes(materia, Estado.CURSANDO, estados),
                 correlatividadService.calcularFaltantes(materia, Estado.APROBADA, estados),
                 List.of());
