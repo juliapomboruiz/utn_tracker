@@ -1,6 +1,7 @@
 package com.tuusuario.utntracker.controller;
 
 import com.tuusuario.utntracker.asistente.AsistenteNoDisponibleException;
+import com.tuusuario.utntracker.asistente.LimiteAlcanzadoException;
 import com.tuusuario.utntracker.service.CorrelatividadesPendientesException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +36,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleAsistente(AsistenteNoDisponibleException ex) {
         if (ex.getCause() != null) log.warn("Falló el asistente", ex.getCause());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+            .body(Map.of("error", ex.getMessage()));
+    }
+
+    /** 429: el pedido es válido, pero hoy no quedan preguntas. */
+    @ExceptionHandler(LimiteAlcanzadoException.class)
+    public ResponseEntity<Map<String, String>> handleLimite(LimiteAlcanzadoException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
             .body(Map.of("error", ex.getMessage()));
     }
 

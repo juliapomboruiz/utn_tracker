@@ -26,7 +26,6 @@ public class AsistenteController {
     @PostMapping
     public ResponseEntity<RespuestaAsistenteDTO> preguntar(@RequestBody @Valid PreguntaRequest request,
                                                            Authentication auth) {
-        return ResponseEntity.ok(new RespuestaAsistenteDTO(
-                asistenteService.responder(auth.getName(), request.pregunta())));
+        return ResponseEntity.ok(asistenteService.responder(auth.getName(), request.pregunta()));
     }
 }

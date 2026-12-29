@@ -2,8 +2,10 @@ package com.tuusuario.utntracker.controller;
 
 import com.tuusuario.utntracker.asistente.AsistenteNoDisponibleException;
 import com.tuusuario.utntracker.asistente.AsistenteService;
+import com.tuusuario.utntracker.asistente.LimiteAlcanzadoException;
 import com.tuusuario.utntracker.config.JwtService;
 import com.tuusuario.utntracker.config.SecurityConfig;
+import com.tuusuario.utntracker.dto.RespuestaAsistenteDTO;
 import com.tuusuario.utntracker.service.UserDetailsServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,11 +38,13 @@ class AsistenteControllerTest {
     @WithMockUser("alumno@utn.edu.ar")
     @DisplayName("responde la pregunta del usuario de la sesión")
     void responde() throws Exception {
-        when(asistenteService.responder("alumno@utn.edu.ar", "¿Qué puedo cursar?")).thenReturn("Física II");
+        when(asistenteService.responder("alumno@utn.edu.ar", "¿Qué puedo cursar?"))
+                .thenReturn(new RespuestaAsistenteDTO("Física II", 19));
 
         preguntar("¿Qué puedo cursar?")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.respuesta").value("Física II"));
+                .andExpect(jsonPath("$.respuesta").value("Física II"))
+                .andExpect(jsonPath("$.preguntasRestantes").value(19));
     }
 
     @Test
@@ -53,6 +57,18 @@ class AsistenteControllerTest {
         preguntar("Hola")
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.error").isNotEmpty());
+    }
+
+    @Test
+    @WithMockUser("alumno@utn.edu.ar")
+    @DisplayName("429 si ya no le quedan preguntas por hoy")
+    void sinPreguntas() throws Exception {
+        when(asistenteService.responder("alumno@utn.edu.ar", "Hola"))
+                .thenThrow(new LimiteAlcanzadoException("Ya usaste las de hoy"));
+
+        preguntar("Hola")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.error").value("Ya usaste las de hoy"));
     }
 
     @Test
