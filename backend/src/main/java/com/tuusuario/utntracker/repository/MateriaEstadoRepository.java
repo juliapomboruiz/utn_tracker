@@ -18,8 +18,9 @@ public interface MateriaEstadoRepository extends JpaRepository<MateriaEstado, Lo
     // FIX: Integer es consistente con Materia.id (era Long antes → bug silencioso)
     Optional<MateriaEstado> findByUsuarioAndMateriaId(Usuario usuario, Integer materiaId);
 
-    // FIX: agregado para cargar todos los estados de un usuario en getAll()
-    List<MateriaEstado> findByUsuario(Usuario usuario);
+    /** Todos los estados de un usuario. El JOIN FETCH evita una consulta extra por cada materia. */
+    @Query("SELECT me FROM MateriaEstado me JOIN FETCH me.materia WHERE me.usuario = :usuario")
+    List<MateriaEstado> findByUsuario(@Param("usuario") Usuario usuario);
 
     List<MateriaEstado> findByEstado(Estado estado);
 
