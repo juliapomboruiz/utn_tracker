@@ -1,0 +1,122 @@
+package com.tuusuario.utntracker;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * La app completa contra un PostgreSQL real, en un contenedor que se crea y se borra solo.
+ * Que arranque ya prueba algo: Hibernate valida que las entidades coincidan con las migraciones.
+ * Sin Docker, estos tests se saltean; en GitHub Actions corren siempre.
+ */
+@SpringBootTest(properties = {
+        "jwt.secret=Y2xhdmUtc29sby1wYXJhLXRlc3RzLWNvbi1iYXN0YW50ZS1sYXJnbw==",
+        "spring.datasource.username=se-reemplaza",
+        "spring.datasource.password=se-reemplaza"
+})
+@AutoConfigureMockMvc
+@Testcontainers(disabledWithoutDocker = true)
+class IntegracionTest {
+
+    @Container
+    @ServiceConnection
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17-alpine");
+
+    @Autowired JdbcClient jdbc;
+    @Autowired Flyway flyway;
+    @Autowired MockMvc mockMvc;
+
+    @Test
+    @DisplayName("en una base vacía, las migraciones crean el esquema y cargan el plan")
+    void baseNueva() {
+        assertThat(contar(jdbc, "materia")).isEqualTo(61);
+        assertThat(contar(jdbc, "correlatividad")).isEqualTo(195);
+    }
+
+    @Test
+    @DisplayName("todas las tablas quedan con RLS, también la de Flyway")
+    void rlsEnTodasLasTablas() {
+        var sinRls = jdbc.sql("""
+                SELECT relname FROM pg_class
+                WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace AND NOT relrowsecurity
+                """).query(String.class).list();
+
+        assertThat(sinRls).isEmpty();
+    }
+
+    @Test
+    @DisplayName("en una base que ya tenía tablas (producción), Flyway no las recrea ni toca los datos")
+    void baseAnteriorAFlyway() {
+        jdbc.sql("CREATE DATABASE anterior").update();
+        var anterior = new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/anterior"),
+                POSTGRES.getUsername(), POSTGRES.getPassword());
+        new ResourceDatabasePopulator(
+                new ClassPathResource("db/migration/V1__esquema.sql"),
+                new ClassPathResource("db/migration/V2__plan_2023.sql")).execute(anterior);
+        var base = JdbcClient.create(anterior);
+        base.sql("INSERT INTO usuario (email, password, nombre) VALUES ('a@example.com', 'x', 'Ana')").update();
+
+        // La misma configuración de la app, apuntando a la otra base
+        Flyway.configure().configuration(flyway.getConfiguration()).dataSource(anterior).load().migrate();
+
+        assertThat(contar(base, "usuario")).isEqualTo(1);
+        assertThat(contar(base, "materia")).isEqualTo(61);
+        assertThat(base.sql("SELECT type FROM flyway_schema_history WHERE version = '2'")
+                .query(String.class).single()).isEqualTo("BASELINE");
+    }
+
+    @Test
+    @DisplayName("un alumno se registra, choca con una correlativa, la regulariza y avanza")
+    void recorridoDeUnAlumno() throws Exception {
+        String respuesta = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Ana\",\"email\":\"ana@example.com\",\"password\":\"clave123\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String token = respuesta.replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
+
+        cambiarEstado(token, 1, "APROBADA").andExpect(status().isOk());
+        cambiarEstado(token, 3, "CURSANDO").andExpect(status().isOk());
+        cambiarEstado(token, 10, "CURSANDO").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.faltantes[0].nombre").value("Física I"));
+
+        cambiarEstado(token, 3, "REGULAR").andExpect(status().isOk());
+        cambiarEstado(token, 10, "CURSANDO").andExpect(status().isOk())
+                .andExpect(jsonPath("$.excepcion").value(false));
+
+        mockMvc.perform(get("/api/progreso").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.obligatorias").value(36))
+                .andExpect(jsonPath("$.obligatoriasAprobadas").value(1))
+                .andExpect(jsonPath("$.regulares").value(1))
+                .andExpect(jsonPath("$.cursando").value(1));
+    }
+
+    private ResultActions cambiarEstado(String token, int materia, String estado) throws Exception {
+        return mockMvc.perform(put("/api/materias/{id}/estado", materia)
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\":\"%s\"}".formatted(estado)));
+    }
+
+    private static int contar(JdbcClient jdbc, String tabla) {
+        return jdbc.sql("SELECT count(*) FROM " + tabla).query(Integer.class).single();
+    }
+}
