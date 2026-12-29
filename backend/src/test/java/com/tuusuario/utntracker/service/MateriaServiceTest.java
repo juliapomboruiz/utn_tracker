@@ -79,6 +79,33 @@ class MateriaServiceTest {
     }
 
     @Test
+    @DisplayName("getAll separa las correlativas para cursar de las de rendir")
+    void getAll_separaCorrelativasDeRendir() {
+        var cursada  = materiaConId(20);
+        var aprobada = materiaConId(6);
+        var rendir   = materiaConId(23);
+        materia.setCorrelativasCursar(Set.of(cursada));
+        materia.setCorrelativasAprobar(Set.of(aprobada));
+        materia.setCorrelativasRendir(Set.of(rendir));
+
+        when(usuarioRepository.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+        when(materiaRepository.findAllWithCorrelativas()).thenReturn(List.of(materia));
+        when(estadoRepository.findByUsuario(usuario)).thenReturn(List.of());
+
+        var dto = service.getAll(EMAIL).get(0);
+
+        assertThat(dto.getCorrelativasCursar()).containsExactly(20);
+        assertThat(dto.getCorrelativasAprobar()).containsExactly(6);
+        assertThat(dto.getCorrelativasRendir()).containsExactly(23);
+    }
+
+    private static Materia materiaConId(int id) {
+        var m = new Materia();
+        m.setId(id);
+        return m;
+    }
+
+    @Test
     @DisplayName("updateEstado cambia el estado a APROBADA y guarda la nota")
     void updateEstado_aprobada_guardaNota() {
         var request = new UpdateEstadoRequest();

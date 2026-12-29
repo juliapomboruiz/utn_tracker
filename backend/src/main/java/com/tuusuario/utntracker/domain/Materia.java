@@ -66,6 +66,19 @@ public class Materia {
     @SQLJoinTableRestriction("tipo = 'APROBAR'")
     private Set<Materia> correlativasAprobar = new HashSet<>();
 
+    // ── Correlatividades para RENDIR ───────────────────────────────────────────
+    @ManyToMany
+    @JoinTable(
+        name = "correlatividad",
+        joinColumns = @JoinColumn(name = "materia_id"),
+        inverseJoinColumns = @JoinColumn(name = "correlativa_id"),
+        foreignKey = @ForeignKey(name = "fk_corr_materia"),
+        inverseForeignKey = @ForeignKey(name = "fk_corr_correlativa")
+    )
+    @Immutable // solo lectura: las correlatividades se cargan por SQL, Hibernate nunca debe reescribirlas
+    @SQLJoinTableRestriction("tipo = 'RENDIR'")
+    private Set<Materia> correlativasRendir = new HashSet<>();
+
     // ELIMINADO: @OneToOne(mappedBy = "materia", fetch = FetchType.EAGER)
     // Ese campo causaba: "More than one row with the given identifier found"
     // porque materia_estado tiene UNA FILA POR USUARIO por materia.
