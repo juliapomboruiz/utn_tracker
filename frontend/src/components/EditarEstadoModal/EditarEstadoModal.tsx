@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Materia, Estado, UpdateEstadoPayload, ESTADO_STYLES, EXCEPCION_COLOR } from '@/types';
+import { calcularFaltantes } from '@/lib/correlatividades';
 
 interface Props {
   materia: Materia;
@@ -11,34 +12,6 @@ interface Props {
 }
 
 const OPTS: Estado[] = ['PENDIENTE', 'CURSANDO', 'REGULAR', 'APROBADA'];
-
-// Estados que cuentan como tener "cursada" una correlativa
-const REGULARIZADA: Estado[] = ['CURSANDO', 'REGULAR', 'APROBADA'];
-
-interface Faltante { id: number; nombre: string; requiere: 'cursada' | 'aprobada'; actual: Estado; }
-
-/**
- * Correlatividades que no se cumplen para pasar la materia al estado elegido.
- * En el Plan 2023 los requisitos son los mismos "para cursar y rendir":
- * las correlativas de la columna CURSADA tienen que estar cursadas (regulares) y
- * las de la columna APROBADA, aprobadas. Es la misma regla que usa la grilla
- * para marcar una materia como Disponible.
- */
-function calcularFaltantes(m: Materia, estado: Estado, materias: Materia[]): Faltante[] {
-  if (estado === 'PENDIENTE') return [];
-  const porId = new Map(materias.map(x => [x.id, x]));
-  const ver = (id: number, requiere: Faltante['requiere']): Faltante | null => {
-    const c = porId.get(id);
-    const actual = c?.estado ?? 'PENDIENTE';
-    const ok = requiere === 'aprobada' ? actual === 'APROBADA' : REGULARIZADA.includes(actual);
-    return ok ? null : { id, nombre: c?.nombre ?? `#${id}`, requiere, actual };
-  };
-  const pedidos: [number, Faltante['requiere']][] = [
-    ...m.correlativasCursar.map(id => [id, 'cursada'] as [number, Faltante['requiere']]),
-    ...m.correlativasAprobar.map(id => [id, 'aprobada'] as [number, Faltante['requiere']]),
-  ];
-  return pedidos.map(([id, r]) => ver(id, r)).filter((f): f is Faltante => f !== null);
-}
 
 function cLabel(c: number) {
   return c === 0 ? 'Anual' : c === 1 ? '1° Cuatrimestre' : '2° Cuatrimestre';
@@ -142,7 +115,7 @@ export default function EditarEstadoModal({ materia: m, materias, onSave, onClos
             <ul style={{ margin:'0 0 10px', paddingLeft:16, fontSize:11, lineHeight:1.6, color:'#cbd5e1' }}>
               {faltantes.map(f => (
                 <li key={`${f.id}-${f.requiere}`}>
-                  {f.nombre}: necesitás tenerla {f.requiere}
+                  {f.nombre}: necesitás tenerla {f.requiere === 'cursada' ? 'regular' : 'aprobada'}
                   <span style={{ color:'#64748b' }}> (está {ESTADO_STYLES[f.actual].label.toLowerCase()})</span>
                 </li>
               ))}

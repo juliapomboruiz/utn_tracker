@@ -53,10 +53,10 @@ La app sigue la tabla oficial del Plan 2023, donde los requisitos son los mismos
 
 | Columna del plan | Qué exige | Estados que la cumplen |
 |---|---|---|
-| Cursada | Tener la correlativa regularizada | Cursando, Regular o Aprobada |
+| Cursada | Tener la correlativa regularizada | Regular o Aprobada |
 | Aprobada | Tener la correlativa aprobada | Aprobada |
 
-Por ejemplo, para cursar o rendir Física II alcanza con tener cursadas Análisis Matemático I y Física I.
+Por ejemplo, para cursar o rendir Física II alcanza con tener cursadas Análisis Matemático I y Física I. Mientras Física I esté en *Cursando*, Física II sigue pendiente: se habilita cuando la pasás a *Regular*.
 
 ## Arquitectura
 

@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Materia, Estado, EstadoVisual, UpdateEstadoPayload } from '@/types';
+import { Materia, EstadoVisual, UpdateEstadoPayload } from '@/types';
 import { fetchMaterias as apiFetchMaterias, updateEstadoMateria } from '@/lib/api';
+import { getEstadoVisual as calcularEstadoVisual } from '@/lib/correlatividades';
 
 export function useMaterias() {
   const [materias, setMaterias] = useState<Materia[]>([]);
@@ -25,21 +26,10 @@ export function useMaterias() {
     fetchMaterias();
   }, [fetchMaterias]);
 
-  const getEstadoVisual = useCallback((m: Materia): EstadoVisual => {
-    if (m.estado !== 'PENDIENTE') return m.estado;
-
-    const estadoMap: Record<number, Estado> = {};
-    materias.forEach(mat => { estadoMap[mat.id] = mat.estado; });
-
-    const cursarOk = m.correlativasCursar.every(id =>
-      ['CURSANDO', 'REGULAR', 'APROBADA'].includes(estadoMap[id] ?? 'PENDIENTE')
-    );
-    const aprobarOk = m.correlativasAprobar.every(id =>
-      estadoMap[id] === 'APROBADA'
-    );
-
-    return (cursarOk && aprobarOk) ? 'DISPONIBLE' : 'PENDIENTE';
-  }, [materias]);
+  const getEstadoVisual = useCallback(
+    (m: Materia): EstadoVisual => calcularEstadoVisual(m, materias),
+    [materias]
+  );
 
   /**
    * FIX: La firma ahora acepta (id, payload) en lugar de (id, estado, nota, anio, cuatrimestre).
