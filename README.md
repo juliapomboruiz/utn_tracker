@@ -49,7 +49,7 @@ Para saber qué materias podés cursar hay que cruzar a mano la tabla de correla
 
 ## Correlatividades
 
-La app sigue la tabla oficial del Plan 2023, donde los requisitos son los mismos **para cursar y para rendir**:
+La app sigue la tabla del Plan 2023. En las obligatorias, los requisitos son los mismos **para cursar y para rendir**:
 
 | Columna del plan | Qué exige | Estados que la cumplen |
 |---|---|---|
@@ -57,6 +57,10 @@ La app sigue la tabla oficial del Plan 2023, donde los requisitos son los mismos
 | Aprobada | Tener la correlativa aprobada | Aprobada |
 
 Por ejemplo, para cursar o rendir Física II alcanza con tener cursadas Análisis Matemático I y Física I. Mientras Física I esté en *Cursando*, Física II sigue pendiente: se habilita cuando la pasás a *Regular*.
+
+Las **electivas** pueden pedir algo más **para rendir**. Metodologías Ágiles, por ejemplo, se cursa con Diseño de Sistemas regular, pero para aprobarla hay que tener Diseño de Sistemas aprobada. Por eso la tabla `correlatividad` tiene tres tipos: `CURSAR` (cursada para cursar), `APROBAR` (aprobada para cursar) y `RENDIR` (aprobada para rendir). La app controla las de `RENDIR` recién cuando marcás la materia como *Aprobada*.
+
+Los créditos de las electivas son el doble de las horas semanales que publica la facultad: las 20 horas requeridas son los 40 créditos de la app.
 
 ## Arquitectura
 
@@ -79,7 +83,7 @@ flowchart LR
 
 - **Autenticación sin estado** con JWT: el backend no guarda sesiones y cada pedido viaja con su token.
 - **Registro transaccional y en una sola consulta.** Al crear la cuenta, el estado inicial de todas las materias se inserta con un único `INSERT … SELECT`, dentro de la misma transacción que el usuario: o se guarda todo, o nada.
-- **Correlatividades de solo lectura.** Las dos relaciones de `Materia` con la tabla `correlatividad` están marcadas como `@Immutable`, así Hibernate nunca reescribe los datos del plan.
+- **Correlatividades de solo lectura.** Las tres relaciones de `Materia` con la tabla `correlatividad` están marcadas como `@Immutable`, así Hibernate nunca reescribe los datos del plan.
 - **Disponibilidad con planes gratuitos.** Render apaga el backend tras 15 minutos sin tráfico y Supabase pausa la base si tiene poca actividad en 7 días. Un [workflow de GitHub Actions](.github/workflows/keep-alive.yml) llama a `/health` tres veces por día, y ese endpoint hace una consulta real a una tabla. Si la base no responde devuelve `503`, el workflow falla y GitHub avisa por mail.
 - **Aviso de arranque sin demorar a nadie.** El frontend consulta `/health` al abrirse, pero solo muestra el aviso si la respuesta tarda más de 2 segundos.
 - **Capas separadas:** Controller → Service → Repository, con DTOs para no exponer las entidades.
@@ -153,7 +157,7 @@ utn_tracker/
 │   ├── Dockerfile
 │   └── src/
 │       ├── main/java/…       config · controller · domain · dto · repository · service
-│       ├── main/resources/   application.properties · db/data.sql
+│       ├── main/resources/   application.properties · db/data.sql · db/cambios/
 │       └── test/java/…       tests unitarios con Mockito
 ├── frontend/                 App en Next.js
 │   └── src/
