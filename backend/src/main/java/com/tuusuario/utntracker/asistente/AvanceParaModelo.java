@@ -11,7 +11,7 @@ public record AvanceParaModelo(int obligatoriasAprobadas, int obligatoriasTotale
                         int creditosDeElectivasObtenidos, int creditosDeElectivasRequeridos,
                         String promedioDeNotas) {
 
-    static final String SIN_NOTAS = "sin datos, porque no hay notas cargadas";
+    static final String SIN_NOTAS = "todavía no se puede calcular, porque no hay notas cargadas";
 
     static AvanceParaModelo from(ProgresoDTO p) {
         return new AvanceParaModelo(p.obligatoriasAprobadas(), p.obligatorias(), p.porcentaje(),
