@@ -1,5 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { borrarConversacion } from '@/lib/conversacion';
 import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = (newToken: string, newUser: string) => {
+  borrarConversacion(); // si la sesión anterior venció, nunca se pasó por logout
   localStorage.setItem('token', newToken);
   localStorage.setItem('usuario', newUser);
   // Guardamos en cookie para que el middleware pueda leerlo
@@ -38,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    borrarConversacion();
     localStorage.removeItem('token');
     localStorage.removeItem('usuario');
     // Borramos la cookie

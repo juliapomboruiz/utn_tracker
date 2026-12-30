@@ -11,10 +11,13 @@ export interface RespuestaAsistente {
   preguntasRestantes: number;
 }
 
+/** Algo ya hablado, para que el asistente entienda preguntas como "¿y para rendirla?". */
+export interface Intercambio { pregunta: string; respuesta: string; }
+
 const ERROR_GENERAL = 'No pudimos obtener una respuesta. Probá de nuevo en un rato.';
 
 /** Si algo falla, lanza un Error cuyo mensaje se le puede mostrar tal cual al alumno. */
-export async function preguntarAsistente(pregunta: string): Promise<RespuestaAsistente> {
+export async function preguntarAsistente(pregunta: string, anteriores: Intercambio[]): Promise<RespuestaAsistente> {
   let res: Response;
   try {
     res = await fetch(`${API_BASE}/api/asistente`, {
@@ -23,7 +26,7 @@ export async function preguntarAsistente(pregunta: string): Promise<RespuestaAsi
         'Content-Type': 'application/json',
         Authorization: `Bearer ${localStorage.getItem('token') ?? ''}`,
       },
-      body: JSON.stringify({ pregunta }),
+      body: JSON.stringify({ pregunta, anteriores }),
     });
   } catch {
     throw new Error('No pudimos conectarnos con el servidor. Revisá tu conexión y probá de nuevo.');
