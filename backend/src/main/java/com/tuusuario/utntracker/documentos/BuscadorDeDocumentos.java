@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /** Busca por significado: encuentra el texto que responde aunque use otras palabras. */
 @Service
@@ -23,8 +24,17 @@ public class BuscadorDeDocumentos {
     private final Vectorizador vectorizador;
     private final FragmentoRepository repositorio;
 
-    /** Los textos más parecidos, del más cercano al más lejano. Vacía si ninguno habla del tema. */
-    public List<Fragmento> buscar(String consulta) {
+    /**
+     * Busca con lo que escribió el alumno y con lo que pidió el modelo, y junta los textos sin repetir.
+     * El modelo suele resumir la pregunta en palabras sueltas, y así a veces se perdía el texto correcto.
+     * Pero en "¿y si falto más?" es el modelo quien sabe de qué se habla: por eso hacen falta las dos.
+     */
+    public List<Fragmento> buscar(String pregunta, String consulta) {
+        return Stream.of(pregunta, consulta).distinct()
+                .flatMap(texto -> masCercanos(texto).stream()).distinct().toList();
+    }
+
+    private List<Fragmento> masCercanos(String consulta) {
         return repositorio.masCercanos(vectorizador.deConsulta(consulta), DISTANCIA_MAXIMA, CANTIDAD);
     }
 }

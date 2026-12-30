@@ -3,12 +3,14 @@ package com.tuusuario.utntracker.asistente;
 import com.tuusuario.utntracker.config.GeminiConfig;
 import com.tuusuario.utntracker.documentos.BuscadorDeDocumentos;
 import com.tuusuario.utntracker.documentos.DocumentosEnMemoria;
+import com.tuusuario.utntracker.documentos.Fragmento;
 import com.tuusuario.utntracker.documentos.Vectorizador;
 import com.tuusuario.utntracker.domain.Materia;
 import com.tuusuario.utntracker.domain.MateriaEstado;
 import com.tuusuario.utntracker.domain.Usuario;
 import com.tuusuario.utntracker.domain.enums.Estado;
 import com.tuusuario.utntracker.dto.FuenteDTO;
+import com.tuusuario.utntracker.dto.IntercambioDTO;
 import com.tuusuario.utntracker.repository.FragmentoRepository;
 import com.tuusuario.utntracker.repository.MateriaEstadoRepository;
 import com.tuusuario.utntracker.repository.MateriaRepository;
@@ -50,6 +52,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,6 +69,7 @@ import static org.mockito.Mockito.when;
  *   GEMINI_API_KEY=... mvn test -Dtest=EvaluacionAsistente
  * Para repetir una sola, se agrega -Dpregunta=Aplicada (una palabra sin tildes) y -Dveces=5.
  * Con -Ddesde=30 saltea las primeras 30.
+ * Con -Dconsulta=buscarEnDocumentos corre solo las que usan esa consulta, y las que no esperan ninguna.
  * El modelo no responde siempre igual, así que una sola corrida puede no mostrar un error.
  * Todo es el código de la app salvo la base, que se reemplaza por alumnos inventados. El detalle
  * de cada respuesta queda en target/evaluacion-asistente.md.
@@ -74,9 +78,10 @@ import static org.mockito.Mockito.when;
 @EnabledIfEnvironmentVariable(named = "GEMINI_API_KEY", matches = ".+")
 class EvaluacionAsistente {
 
-    /** fuente: parte de una fuente que tiene que citar; vacía si no tiene que citar ninguna; null si no se controla. */
+    /** fuente: parte de una fuente que tiene que citar; vacía si no tiene que citar ninguna; null si no se controla.
+     *  anteriores: lo que ya se habló, en las preguntas que siguen una conversación. */
     record Caso(String alumno, String pregunta, String consulta, List<String> debeDecir, List<String> noDebeDecir,
-                String fuente) {}
+                String fuente, List<IntercambioDTO> anteriores) {}
     record Evaluacion(Map<String, Map<Estado, List<Integer>>> alumnos, List<Caso> preguntas) {}
 
     /** El cupo gratuito permite 15 pedidos por minuto y cada pregunta usa dos o tres. */
@@ -107,6 +112,7 @@ class EvaluacionAsistente {
     @MockitoSpyBean HerramientasCarrera herramientas;
     @Autowired      AsistenteService    asistente;
     @Autowired      Vectorizador        vectorizador;
+    @Autowired      BuscadorDeDocumentos buscador;
 
     @TestFactory
     Stream<DynamicTest> preguntas() throws IOException, InterruptedException {
@@ -117,7 +123,9 @@ class EvaluacionAsistente {
         var evaluacion = JsonMapper.shared().readValue(
                 new ClassPathResource("evaluacion-asistente.json").getInputStream(), Evaluacion.class);
         String filtro = System.getProperty("pregunta", "");
+        String consulta = System.getProperty("consulta");
         return evaluacion.preguntas().stream().skip(Integer.getInteger("desde", 0)).filter(caso -> caso.pregunta().contains(filtro))
+                .filter(caso -> consulta == null || caso.consulta() == null || caso.consulta().equals(consulta))
                 .flatMap(caso -> Collections.nCopies(Integer.getInteger("veces", 1), caso).stream()).map(caso -> DynamicTest.dynamicTest(
                 caso.alumno() + ": " + caso.pregunta(),
                 () -> evaluar(caso, evaluacion.alumnos().get(caso.alumno()))));
@@ -128,11 +136,18 @@ class EvaluacionAsistente {
         cargar(estados);
         clearInvocations(herramientas);
 
-        var completa = asistente.responder(EMAIL, caso.pregunta());
+        var completa = asistente.responder(EMAIL, caso.pregunta(),
+                caso.anteriores() == null ? List.of() : caso.anteriores());
         String respuesta = completa.respuesta();
         List<String> fuentes = completa.fuentes().stream().map(FuenteDTO::titulo).toList();
         List<String> consultas = mockingDetails(herramientas).getInvocations().stream()
                 .map(i -> i.getMethod().getName()).distinct().toList();
+
+        // Qué buscó y qué encontró: sin esto no se sabe si falló la búsqueda o la redacción
+        String busquedas = mockingDetails(herramientas).getInvocations().stream()
+                .filter(i -> i.getMethod().getName().equals("buscarEnDocumentos"))
+                .map(i -> "Buscó \"%s\" y encontró: %s\n\n".formatted(i.getArgument(0), encontrados(caso.pregunta(), i.getArgument(0))))
+                .collect(Collectors.joining());
 
         List<String> problemas = new ArrayList<>();
         if (caso.consulta() != null && !consultas.contains(caso.consulta())) {
@@ -150,10 +165,14 @@ class EvaluacionAsistente {
         if (DECIMAL.matcher(respuesta).find()) problemas.add("inventó un número con decimales");
 
         if (problemas.isEmpty()) aciertos++;
-        INFORME.add("## %s %s (%s)\n\nConsultas: %s. Fuentes: %s\n\n%s\n\n%s\n".formatted(
-                problemas.isEmpty() ? "✅" : "❌", caso.pregunta(), caso.alumno(), consultas, fuentes,
+        INFORME.add("## %s %s (%s)\n\nConsultas: %s. Fuentes: %s\n\n%s%s\n\n%s\n".formatted(
+                problemas.isEmpty() ? "✅" : "❌", caso.pregunta(), caso.alumno(), consultas, fuentes, busquedas,
                 problemas.isEmpty() ? "" : "**Problemas:** " + String.join("; ", problemas), respuesta));
         assertThat(problemas).as(respuesta).isEmpty();
+    }
+
+    private String encontrados(String pregunta, String consulta) {
+        return buscador.buscar(pregunta, consulta).stream().map(Fragmento::titulo).collect(Collectors.joining("; "));
     }
 
     @AfterAll

@@ -383,6 +383,57 @@
       "debeDecir": ["carrera"],
       "noDebeDecir": [],
       "fuente": ""
+    },
+    {
+      "alumno": "segundo",
+      "anteriores": [{"pregunta": "¿Puedo cursar Análisis Matemático?", "respuesta": "Hay dos materias con ese nombre: Análisis Matemático I y Análisis Matemático II. ¿A cuál te referís?"}],
+      "pregunta": "la II",
+      "consulta": "requisitosDeMateria",
+      "debeDecir": ["Análisis Matemático II", "sí|podés"],
+      "noDebeDecir": ["no podés"]
+    },
+    {
+      "alumno": "avanzado",
+      "anteriores": [{"pregunta": "¿Qué me falta para cursar Proyecto Final?", "respuesta": "Te falta aprobar Desarrollo de Software y cursar Ing. y Calidad de Software, Redes de Datos y Adm. de Sistemas de Inf."}],
+      "pregunta": "¿y para rendirlo?",
+      "consulta": "requisitosDeMateria",
+      "debeDecir": ["Simulación", "Legislación", "28"],
+      "noDebeDecir": []
+    },
+    {
+      "alumno": "segundo",
+      "anteriores": [{"pregunta": "¿Cuántas faltas puedo tener?", "respuesta": "Podés faltar hasta al 25% de las clases de una materia."}],
+      "pregunta": "y si falto más por un problema de salud?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["40"],
+      "noDebeDecir": [],
+      "fuente": "7.1.1"
+    },
+    {
+      "alumno": "segundo",
+      "anteriores": [{"pregunta": "¿Qué puedo cursar en el primer cuatrimestre?", "respuesta": "Podés cursar Análisis Matemático II, Inglés II, Sintaxis y Semántica y Análisis de Sistemas de Inf."}],
+      "pregunta": "¿y en el segundo?",
+      "consulta": "materiasDisponibles",
+      "debeDecir": ["Ingeniería y Sociedad", "Sistemas Operativos"],
+      "noDebeDecir": ["Sintaxis y Semántica", "Análisis Matemático II"]
+    },
+    {
+      "alumno": "segundo",
+      "anteriores": [{"pregunta": "¿Qué me falta para cursar Economía?", "respuesta": "Te falta aprobar Análisis Matemático I."}],
+      "pregunta": "¿cuántas veces puedo desaprobar un final?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["4|cuatro|cuarta"],
+      "noDebeDecir": ["Economía"],
+      "fuente": "8.2.6"
+    },
+    {
+      "alumno": "segundo",
+      "anteriores": [{"pregunta": "¿Puedo cursar Física II?", "respuesta": "No, te falta regularizar Física I."}],
+      "pregunta": "gracias!",
+      "consulta": null,
+      "debeDecir": [],
+      "noDebeDecir": ["Física I"],
+      "fuente": ""
     }
   ]
 }

@@ -1,10 +1,9 @@
 'use client';
 
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { aBloques, Fragmento, Fuente, MAXIMO_CARACTERES, preguntarAsistente } from '@/lib/asistente';
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { aBloques, Fragmento, Fuente, MAXIMO_CARACTERES } from '@/lib/asistente';
+import { empezarOtra, leer, preguntar, suscribir, VACIA } from '@/lib/conversacion';
 import estilos from './ChatAsistente.module.css';
-
-type Mensaje = { autor: 'alumno' | 'asistente' | 'error'; texto: string; fuentes?: Fuente[] };
 
 const EJEMPLOS = [
   '¿Qué puedo cursar el próximo cuatrimestre?',
@@ -14,10 +13,8 @@ const EJEMPLOS = [
 ];
 
 export default function ChatAsistente() {
-  const [mensajes, setMensajes]   = useState<Mensaje[]>([]);
-  const [pregunta, setPregunta]   = useState('');
-  const [esperando, setEsperando] = useState(false);
-  const [restantes, setRestantes] = useState<number | null>(null);
+  const { mensajes, esperando, restantes } = useSyncExternalStore(suscribir, leer, () => VACIA);
+  const [pregunta, setPregunta] = useState('');
   const final = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
 
@@ -25,41 +22,37 @@ export default function ChatAsistente() {
     if (mensajes.length > 0) final.current?.scrollIntoView({ block: 'end' });
   }, [mensajes, esperando]);
 
-  async function preguntar(texto: string) {
-    const limpia = texto.trim();
-    if (!limpia || esperando) return;
-
-    setMensajes(previos => [...previos, { autor: 'alumno', texto: limpia }]);
+  async function hacer(texto: string) {
+    if (!texto.trim() || esperando) return;
     setPregunta('');
-    setEsperando(true);
-    try {
-      const { respuesta, fuentes, preguntasRestantes } = await preguntarAsistente(limpia);
-      setMensajes(previos => [...previos, { autor: 'asistente', texto: respuesta, fuentes }]);
-      setRestantes(preguntasRestantes);
-    } catch (e) {
-      setMensajes(previos => [...previos, { autor: 'error', texto: (e as Error).message }]);
-      setPregunta(limpia); // para que no tenga que escribirla otra vez
-    } finally {
-      setEsperando(false);
-      campo.current?.focus();
-    }
+    const salioBien = await preguntar(texto);
+    if (!salioBien) setPregunta(texto.trim()); // para que no tenga que escribirla otra vez
+    campo.current?.focus();
+  }
+
+  function otra() {
+    empezarOtra();
+    campo.current?.focus();
   }
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    preguntar(pregunta);
+    hacer(pregunta);
   }
 
   /** Enter envía y Shift + Enter baja de línea. Mientras se compone un acento, Enter no envía. */
   function alTeclear(e: KeyboardEvent) {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      preguntar(pregunta);
+      hacer(pregunta);
     }
   }
 
   return (
     <main className={estilos.chat}>
+      {mensajes.length > 0 && (
+        <button type="button" className={estilos.otra} onClick={otra}>Nueva conversación</button>
+      )}
       <div className={estilos.mensajes} role="log" aria-label="Conversación con el asistente">
         {mensajes.length === 0 && (
           <div className={estilos.inicio}>
@@ -67,7 +60,7 @@ export default function ChatAsistente() {
             <p>Responde con tus materias cargadas, el Plan 2023 y el reglamento de estudios.</p>
             <div className={estilos.ejemplos}>
               {EJEMPLOS.map(ejemplo => (
-                <button key={ejemplo} type="button" onClick={() => preguntar(ejemplo)}>{ejemplo}</button>
+                <button key={ejemplo} type="button" onClick={() => hacer(ejemplo)}>{ejemplo}</button>
               ))}
             </div>
           </div>
@@ -98,7 +91,7 @@ export default function ChatAsistente() {
         {restantes !== null && (
           <strong>{restantes === 1 ? 'Te queda 1 pregunta hoy. ' : `Te quedan ${restantes} preguntas hoy. `}</strong>
         )}
-        Usa Gemini, de Google: no escribas datos personales. Cada pregunta se responde por separado.
+        Usa Gemini, de Google: no escribas datos personales. Tiene en cuenta tus últimas 3 preguntas.
         Puede equivocarse, así que confirmá lo importante con la facultad.
       </p>
       {/* Va debajo del formulario fijo: así, al bajar hasta acá, no tapa el último mensaje */}
