@@ -147,12 +147,12 @@ class ConsultaCarreraServiceTest {
         when(materiaRepository.findAllWithCorrelativas()).thenReturn(List.of(alfa, electiva, otra, proyectoFinal));
 
         conEstados(Map.of(electiva, APROBADA, otra, REGULAR));   // la regular todavía no suma
-        assertThat(service.requisitos(EMAIL, "proyecto final").tambienFaltaParaAprobar())
+        assertThat(service.requisitos(EMAIL, "proyecto final").faltaParaAprobar()).extracting(Faltante::nombre)
                 .containsExactly("28 créditos de materias electivas");
-        assertThat(service.requisitos(EMAIL, "alfa").tambienFaltaParaAprobar()).isEmpty();
+        assertThat(service.requisitos(EMAIL, "alfa").faltaParaAprobar()).isEmpty();
 
         conEstados(Map.of(electiva, APROBADA, otra, APROBADA));
-        assertThat(service.requisitos(EMAIL, "proyecto final").tambienFaltaParaAprobar()).isEmpty();
+        assertThat(service.requisitos(EMAIL, "proyecto final").faltaParaAprobar()).isEmpty();
     }
 
     @Test
