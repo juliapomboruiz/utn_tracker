@@ -139,6 +139,23 @@ class ConsultaCarreraServiceTest {
     }
 
     @Test
+    @DisplayName("para rendir Proyecto Final también cuentan los créditos de electivas que faltan")
+    void creditosParaProyectoFinal() {
+        var proyectoFinal = materia(ConsultaCarreraService.PROYECTO_FINAL, "Proyecto Final", 0);
+        var electiva = electiva(101, 12);
+        var otra     = electiva(102, 28);
+        when(materiaRepository.findAllWithCorrelativas()).thenReturn(List.of(alfa, electiva, otra, proyectoFinal));
+
+        conEstados(Map.of(electiva, APROBADA, otra, REGULAR));   // la regular todavía no suma
+        assertThat(service.requisitos(EMAIL, "proyecto final").tambienFaltaParaAprobar())
+                .containsExactly("28 créditos de materias electivas");
+        assertThat(service.requisitos(EMAIL, "alfa").tambienFaltaParaAprobar()).isEmpty();
+
+        conEstados(Map.of(electiva, APROBADA, otra, APROBADA));
+        assertThat(service.requisitos(EMAIL, "proyecto final").tambienFaltaParaAprobar()).isEmpty();
+    }
+
+    @Test
     @DisplayName("una materia sin estado guardado cuenta como pendiente")
     void porEstado() {
         conEstados(Map.of(alfa, APROBADA));
@@ -160,6 +177,13 @@ class ConsultaCarreraServiceTest {
 
     private static List<String> nombres(List<MateriaResumenDTO> materias) {
         return materias.stream().map(MateriaResumenDTO::nombre).toList();
+    }
+
+    private static Materia electiva(int id, int creditos) {
+        var m = materia(id, "Electiva " + id, 1);
+        m.setEsElectiva(true);
+        m.setCreditos(creditos);
+        return m;
     }
 
     private static Materia materia(int id, String nombre, int cuatrimestre) {

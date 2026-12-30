@@ -64,7 +64,7 @@ public class ConsultaCarreraService {
         if (encontradas.size() != 1) {
             // Sin coincidencias van todas: con la lista a la vista, quien pregunta puede elegir la correcta
             List<Materia> posibles = encontradas.isEmpty() ? materias : encontradas;
-            return new RequisitosMateriaDTO(null, false, List.of(), List.of(),
+            return new RequisitosMateriaDTO(null, false, List.of(), List.of(), List.of(),
                     posibles.stream().map(Materia::getNombre).toList());
         }
         Materia materia = encontradas.getFirst();
@@ -73,7 +73,18 @@ public class ConsultaCarreraService {
                 correlatividadService.puedeCursar(materia, estados),
                 correlatividadService.calcularFaltantes(materia, Estado.CURSANDO, estados),
                 correlatividadService.calcularFaltantes(materia, Estado.APROBADA, estados),
+                materia.getId() == PROYECTO_FINAL ? creditosQueFaltan(materias, estados) : List.of(),
                 List.of());
+    }
+
+    /**
+     * Proyecto Final se rinde con todo lo demás aprobado (Ordenanza 1878, Anexo I), también las electivas.
+     * No son correlativas porque se eligen: lo que se pide es un total de créditos.
+     */
+    private List<String> creditosQueFaltan(List<Materia> materias, Map<Integer, Estado> estados) {
+        int faltan = ProgresoService.CREDITOS_REQUERIDOS - ProgresoService.creditosElectivas(
+                materias.stream().filter(m -> estados.get(m.getId()) == Estado.APROBADA));
+        return faltan > 0 ? List.of("%d créditos de materias electivas".formatted(faltan)) : List.of();
     }
 
     /**
