@@ -83,8 +83,8 @@ flowchart LR
 |---|---|
 | Frontend | Next.js 14 (App Router), React, TypeScript; grafo dibujado con SVG propio |
 | Backend | Java 21, Spring Boot 4, Spring Security con JWT, Spring Data JPA, Lombok |
-| Asistente | Spring AI 2 con Gemini 3.5 Flash-Lite (plan gratuito) |
-| Base de datos | PostgreSQL |
+| Asistente | Spring AI 2 con Gemini 3.5 Flash-Lite y Gemini Embedding 2 (plan gratuito) |
+| Base de datos | PostgreSQL con pgvector |
 | Migraciones | Flyway |
 | Tests | JUnit 5, Mockito y Testcontainers en el backend, Vitest en el frontend |
 | Infraestructura | Docker, Vercel, Render, Supabase, GitHub Actions |
@@ -107,7 +107,7 @@ sequenceDiagram
     J->>A: respuesta
 ```
 
-- **Java calcula, el modelo explica.** El modelo no recibe el plan ni decide correlatividades: elige una de las cinco consultas de `HerramientasCarrera` (materias disponibles, requisitos de una materia, requisitos de la práctica supervisada, materias por estado y progreso) y redacta con lo que devuelven. Así la regla sigue en un solo lugar y con tests.
+- **Java calcula, el modelo explica.** El modelo no recibe el plan ni decide correlatividades: elige una de las seis consultas de `HerramientasCarrera` (materias disponibles, requisitos de una materia, requisitos de la práctica supervisada, materias por estado, progreso y búsqueda en documentos) y redacta con lo que devuelven. Así la regla sigue en un solo lugar y con tests.
 - **El modelo no sabe quién pregunta.** El usuario sale de la sesión y viaja a las consultas por fuera de la conversación (`ToolContext`): no se le manda el nombre ni el email, y no puede pedir datos de otra persona.
 - **Solo lectura.** Ninguna consulta modifica datos, así que un pedido malintencionado en el chat no puede cambiar nada.
 - **Con límite de uso.** El cupo gratuito de Gemini es uno solo para toda la app: cada usuario tiene 20 preguntas por día y hay un tope total de 150. Contar la pregunta y comprobar el límite es una única sentencia SQL, así que varios pedidos a la vez no pueden pasarse.
@@ -116,20 +116,29 @@ sequenceDiagram
 
 - **La configuración también se prueba.** En producción Gemini rechazaba una clave correcta: el starter de Spring AI creaba el cliente antes de que Spring reemplazara los `${...}`, y a Google le llegaba ese texto en lugar de la clave. En las pruebas no se veía, porque ahí la clave la agregaba la red. [`ConfiguracionGeminiTest`](backend/src/test/java/com/tuusuario/utntracker/asistente/ConfiguracionGeminiTest.java) arma el cliente con la configuración real y verifica qué clave usa.
 
+#### Búsqueda en el plan y el reglamento (RAG)
+
+Para preguntas como *"¿cuántas veces puedo desaprobar un final?"*, el modelo pide `buscarEnDocumentos`. Java convierte la pregunta en un vector, una lista de números que representa su significado, y PostgreSQL devuelve los cuatro textos más parecidos. El modelo responde solo con eso y el chat muestra la fuente con su link.
+
+- **La cita la arma Java.** El modelo recibe los textos numerados y termina su respuesta con los números que usó. Java los cambia por la norma, el punto y el link, y descarta los que no existen: el modelo no puede inventar una ordenanza.
+- **El límite de parecido se midió.** Con 38 preguntas, el texto correcto quedó siempre a menos de 0,31 de distancia, y lo que no tenía nada que ver, a más de 0,34. Ese es el límite: si nada lo alcanza, Java le dice al modelo que no hay información.
+- **Sin índice.** Son 95 textos: compararlos todos es inmediato y no se pierde ninguno.
+
 #### Evaluación
 
-Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [18 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir y lo que no. Se corren a mano contra Gemini, porque usan internet y cupo:
+Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [30 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir, lo que no y qué fuente tiene que citar. Algunas no tienen respuesta en los documentos, para comprobar que no inventa. Se corren a mano contra Gemini, porque usan internet y cupo:
 
 ```bash
 cd backend && GEMINI_API_KEY=tu_clave mvn test -Dtest=EvaluacionAsistente
 ```
 
-Los errores que encontró tenían la misma causa: el modelo tenía que deducir algo.
+Los errores que encontró:
 
 | Qué decía | Por qué | Cómo se corrigió |
 |---|---|---|
 | Que se podía cursar una electiva que ya no se dicta | El dato estaba, pero aparte: había que cruzarlo | Java manda la conclusión, `puedeCursar` |
 | Un promedio inventado, para un alumno sin notas | El promedio llegaba vacío | Java escribe que no hay notas cargadas, y la temperatura bajó de 0.7 a 0.1 |
+| Que no sabía en qué materia se ve *machine learning* | El modelo resumía la pregunta en dos palabras, y así el texto correcto quedaba apenas fuera del límite | Se le pide que busque con la pregunta completa |
 
 El promedio inventado apareció en una corrida que había dado todo bien: la evaluación no lo controlaba y se vio leyendo las respuestas. Por eso ahora hay una pregunta sobre el promedio y otra regla que marca cualquier número con decimales.
 
@@ -142,7 +151,7 @@ El promedio inventado apareció en una corrida que había dado todo bien: la eva
 - **Correlatividades de solo lectura.** Las tres relaciones de `Materia` con la tabla `correlatividad` están marcadas como `@Immutable`, así Hibernate nunca reescribe los datos del plan.
 - **Migraciones con Flyway.** Cada cambio de la base es un archivo numerado en [`db/migration`](backend/src/main/resources/db/migration), que se aplica solo al arrancar y queda anotado. Hibernate ya no modifica las tablas: solo valida que coincidan con las entidades (`ddl-auto=validate`), y si no coinciden la app no arranca.
 - **Flyway sobre una base con datos.** Producción ya tenía tablas, así que Flyway toma ese estado como punto de partida (*baseline*) y aplica solo las migraciones nuevas.
-- **Los textos viven en el repo, los vectores en la base.** El plan y el reglamento están resumidos en [`documentos`](backend/src/main/resources/documentos), un fragmento por tema. Al arrancar, y en segundo plano, la app los compara con PostgreSQL (pgvector) y le pide a Gemini solo los vectores de los que cambiaron. Si Gemini falla, la app funciona igual y retoma en el próximo arranque. Es la base de la búsqueda en documentos, que todavía está en desarrollo.
+- **Los textos viven en el repo, los vectores en la base.** El plan y el reglamento están resumidos en [`documentos`](backend/src/main/resources/documentos), un fragmento por tema. Al arrancar, y en segundo plano, la app los compara con PostgreSQL (pgvector) y le pide a Gemini solo los vectores de los que cambiaron. Si Gemini falla, la app funciona igual, reintenta al minuto y, si no alcanza, retoma en el próximo arranque.
 - **Disponibilidad con planes gratuitos.** Render apaga el backend tras 15 minutos sin tráfico y Supabase pausa la base si tiene poca actividad en 7 días. Un [workflow de GitHub Actions](.github/workflows/keep-alive.yml) llama a `/health` tres veces por día, y ese endpoint hace una consulta real a una tabla. Si la base no responde devuelve `503`, el workflow falla y GitHub avisa por mail.
 - **Arranque del backend en un tercio del tiempo.** Render gratuito da 0,1 de CPU y la app tardaba 145 segundos en despertar. Casi todo se iba en cargar y compilar clases, así que el [`Dockerfile`](backend/Dockerfile) levanta la app una vez al construir la imagen y guarda las clases ya procesadas (AppCDS). Además limita el compilador JIT a su primer nivel: se resigna velocidad máxima, que acá no pesa porque la app pasa el tiempo esperando a la base y a Gemini. Con un contenedor local de 0,1 de CPU, el arranque bajó de unos 200 a unos 59 segundos.
 - **Aviso de arranque sin demorar a nadie.** El frontend consulta `/health` al abrirse, pero solo muestra el aviso si la respuesta tarda más de 2 segundos.
