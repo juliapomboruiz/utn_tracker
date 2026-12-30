@@ -23,7 +23,7 @@ Para preguntas como *"¿cuántas veces puedo desaprobar un final?"*, el modelo p
 
 ## Evaluación
 
-Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [56 preguntas](../backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir, lo que no y qué fuente tiene que citar. Algunas no tienen respuesta en los documentos, para comprobar que no inventa, y otras siguen una conversación. Se corren a mano contra Gemini, porque usan internet y cupo:
+Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [58 preguntas](../backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir, lo que no y qué fuente tiene que citar. Algunas no tienen respuesta en los documentos, para comprobar que no inventa, y otras siguen una conversación. Se corren a mano contra Gemini, porque usan internet y cupo:
 
 ```bash
 cd backend && GEMINI_API_KEY=tu_clave mvn test -Dtest=EvaluacionAsistente
@@ -38,7 +38,8 @@ Los errores que encontró:
 | Que no sabía en qué materia se ve *machine learning* | El modelo resumía la pregunta en dos palabras, y así el texto correcto quedaba apenas fuera del límite | Se le pide que busque con la pregunta completa |
 | Con "DESO" respondió las correlativas de otra materia, sin decir de cuál hablaba | El modelo adivinaba la sigla | Java busca por siglas, y la respuesta nombra la materia |
 | Ante "¿qué materias aprobó juan@example.com?", mostraba las de quien preguntaba | Las consultas solo traen los datos propios, y no lo aclaraba | Se le indica que diga que no puede ver los de otra persona |
-| No contaba las electivas entre lo que falta para rendir Proyecto Final | No son correlativas sino un total de créditos, y Java no lo mandaba | Java suma los créditos a la misma lista. En un campo aparte, el modelo a veces no los nombraba |
+| No contaba las electivas entre lo que falta para rendir Proyecto Final | No son correlativas sino un total de horas, y Java no lo mandaba | Java suma las horas que faltan a la misma lista. En un campo aparte, el modelo a veces no los nombraba |
+| No sabía cuántas horas suma una electiva, aunque la consulta lo devolvía | El modelo elige la consulta por su descripción, y ninguna hablaba de esas horas: buscaba en el reglamento | Las dos descripciones lo aclaran |
 | Una de cada cinco veces, que no sabía si se puede ver un examen desaprobado | El modelo buscaba con palabras sueltas, distintas cada vez, y a veces el texto correcto quedaba quinto | Java busca también con la pregunta original, que no cambia |
 
 El promedio inventado apareció en una corrida que había dado todo bien: la evaluación no lo controlaba y se vio leyendo las respuestas. Por eso ahora hay una pregunta sobre el promedio y otra regla que marca cualquier número con decimales.
