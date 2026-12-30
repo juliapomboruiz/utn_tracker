@@ -50,7 +50,7 @@ Para saber qué materias podés cursar hay que cruzar a mano la tabla de correla
 
 ## Correlatividades
 
-La app sigue la tabla del Plan 2023. En las obligatorias, los requisitos son los mismos **para cursar y para rendir**:
+La app sigue la tabla del Plan 2023. En las obligatorias, salvo Proyecto Final, los requisitos son los mismos **para cursar y para rendir**:
 
 | Columna del plan | Qué exige | Estados que la cumplen |
 |---|---|---|
@@ -59,7 +59,9 @@ La app sigue la tabla del Plan 2023. En las obligatorias, los requisitos son los
 
 Por ejemplo, para cursar o rendir Física II alcanza con tener cursadas Análisis Matemático I y Física I. Mientras Física I esté en *Cursando*, Física II sigue pendiente: se habilita cuando la pasás a *Regular*.
 
-Las **electivas** pueden pedir algo más **para rendir**. Métodos Ágiles, por ejemplo, se cursa con Diseño de Sistemas regular, pero para aprobarla hay que tener Diseño de Sistemas aprobada. Por eso la tabla `correlatividad` tiene tres tipos: `CURSAR` (cursada para cursar), `APROBAR` (aprobada para cursar) y `RENDIR` (aprobada para rendir). La app controla las de `RENDIR` recién cuando marcás la materia como *Aprobada*.
+Las **electivas** pueden pedir algo más **para rendir**. Métodos Ágiles, por ejemplo, se cursa con Diseño de Sistemas regular, pero para aprobarla hay que tener Diseño de Sistemas aprobada. Por eso la tabla `correlatividad` tiene tres tipos: `CURSAR` (cursada para cursar), `APROBAR` (aprobada para cursar) y `RENDIR` (aprobada para rendir). **Proyecto Final** usa el mismo tipo: se puede cursar debiendo finales, pero para rendirlo hay que tener aprobadas las otras 35 obligatorias (Ordenanza 1878). La app todavía no controla ahí las horas de electivas.
+
+La app controla las de `RENDIR` recién cuando marcás la materia como *Aprobada*.
 
 La regla está en el backend, en `CorrelatividadService`, y es la que decide: si faltan correlativas y no marcaste la excepción, el cambio no se guarda. El frontend la repite solo para mostrar al instante qué te falta mientras elegís el estado.
 
@@ -105,7 +107,7 @@ sequenceDiagram
     J->>A: respuesta
 ```
 
-- **Java calcula, el modelo explica.** El modelo no recibe el plan ni decide correlatividades: elige una de las cuatro consultas de `HerramientasCarrera` (materias disponibles, requisitos de una materia, materias por estado y progreso) y redacta con lo que devuelven. Así la regla sigue en un solo lugar y con tests.
+- **Java calcula, el modelo explica.** El modelo no recibe el plan ni decide correlatividades: elige una de las cinco consultas de `HerramientasCarrera` (materias disponibles, requisitos de una materia, requisitos de la práctica supervisada, materias por estado y progreso) y redacta con lo que devuelven. Así la regla sigue en un solo lugar y con tests.
 - **El modelo no sabe quién pregunta.** El usuario sale de la sesión y viaja a las consultas por fuera de la conversación (`ToolContext`): no se le manda el nombre ni el email, y no puede pedir datos de otra persona.
 - **Solo lectura.** Ninguna consulta modifica datos, así que un pedido malintencionado en el chat no puede cambiar nada.
 - **Con límite de uso.** El cupo gratuito de Gemini es uno solo para toda la app: cada usuario tiene 20 preguntas por día y hay un tope total de 150. Contar la pregunta y comprobar el límite es una única sentencia SQL, así que varios pedidos a la vez no pueden pasarse.
@@ -116,7 +118,7 @@ sequenceDiagram
 
 #### Evaluación
 
-Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [16 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir y lo que no. Se corren a mano contra Gemini, porque usan internet y cupo:
+Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [18 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir y lo que no. Se corren a mano contra Gemini, porque usan internet y cupo:
 
 ```bash
 cd backend && GEMINI_API_KEY=tu_clave mvn test -Dtest=EvaluacionAsistente
