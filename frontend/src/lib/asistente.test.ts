@@ -15,10 +15,11 @@ describe('preguntarAsistente', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('manda solo la pregunta, con la sesión en el encabezado', async () => {
-    fetchMock.mockResolvedValue(respuesta(200, { respuesta: 'Física II', preguntasRestantes: 19 }));
+    const fuentes = [{ titulo: 'Ordenanza 1549, punto 7.1.2', url: 'https://example.com/1549.pdf' }];
+    fetchMock.mockResolvedValue(respuesta(200, { respuesta: 'Física II', fuentes, preguntasRestantes: 19 }));
 
     await expect(preguntarAsistente('¿Qué puedo cursar?'))
-      .resolves.toEqual({ respuesta: 'Física II', preguntasRestantes: 19 });
+      .resolves.toEqual({ respuesta: 'Física II', fuentes, preguntasRestantes: 19 });
 
     const [url, opciones] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/api\/asistente$/);

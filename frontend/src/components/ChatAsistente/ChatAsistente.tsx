@@ -1,15 +1,16 @@
 'use client';
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { aBloques, Fragmento, MAXIMO_CARACTERES, preguntarAsistente } from '@/lib/asistente';
+import { aBloques, Fragmento, Fuente, MAXIMO_CARACTERES, preguntarAsistente } from '@/lib/asistente';
 import estilos from './ChatAsistente.module.css';
 
-type Mensaje = { autor: 'alumno' | 'asistente' | 'error'; texto: string };
+type Mensaje = { autor: 'alumno' | 'asistente' | 'error'; texto: string; fuentes?: Fuente[] };
 
 const EJEMPLOS = [
   '¿Qué puedo cursar el próximo cuatrimestre?',
   '¿Qué me falta para cursar Diseño de Sistemas?',
   '¿Cómo vengo con la carrera?',
+  '¿Cuántas veces puedo desaprobar un final?',
 ];
 
 export default function ChatAsistente() {
@@ -32,8 +33,8 @@ export default function ChatAsistente() {
     setPregunta('');
     setEsperando(true);
     try {
-      const { respuesta, preguntasRestantes } = await preguntarAsistente(limpia);
-      setMensajes(previos => [...previos, { autor: 'asistente', texto: respuesta }]);
+      const { respuesta, fuentes, preguntasRestantes } = await preguntarAsistente(limpia);
+      setMensajes(previos => [...previos, { autor: 'asistente', texto: respuesta, fuentes }]);
       setRestantes(preguntasRestantes);
     } catch (e) {
       setMensajes(previos => [...previos, { autor: 'error', texto: (e as Error).message }]);
@@ -63,7 +64,7 @@ export default function ChatAsistente() {
         {mensajes.length === 0 && (
           <div className={estilos.inicio}>
             <h1>Preguntale a tu plan de estudios</h1>
-            <p>Responde con tus materias cargadas y las correlatividades del Plan 2023.</p>
+            <p>Responde con tus materias cargadas, el Plan 2023 y el reglamento de estudios.</p>
             <div className={estilos.ejemplos}>
               {EJEMPLOS.map(ejemplo => (
                 <button key={ejemplo} type="button" onClick={() => preguntar(ejemplo)}>{ejemplo}</button>
@@ -73,10 +74,10 @@ export default function ChatAsistente() {
         )}
         {mensajes.map((m, i) => (
           <div key={i} className={estilos[m.autor]}>
-            {m.autor === 'asistente' ? <Respuesta texto={m.texto} /> : m.texto}
+            {m.autor === 'asistente' ? <Respuesta texto={m.texto} fuentes={m.fuentes ?? []} /> : m.texto}
           </div>
         ))}
-        {esperando && <div className={estilos.esperando}>Consultando tus materias…</div>}
+        {esperando && <div className={estilos.esperando}>Buscando la respuesta…</div>}
       </div>
 
       <form className={estilos.formulario} onSubmit={enviar}>
@@ -106,12 +107,22 @@ export default function ChatAsistente() {
   );
 }
 
-function Respuesta({ texto }: { texto: string }) {
+function Respuesta({ texto, fuentes }: { texto: string; fuentes: Fuente[] }) {
   return (
     <>
       {aBloques(texto).map((bloque, i) => bloque.tipo === 'parrafo'
         ? <p key={i}><Linea fragmentos={bloque.contenido} /></p>
         : <ul key={i}>{bloque.items.map((item, j) => <li key={j}><Linea fragmentos={item} /></li>)}</ul>)}
+      {fuentes.length > 0 && (
+        <div className={estilos.fuentes}>
+          {fuentes.length === 1 ? 'Fuente:' : 'Fuentes:'}
+          <ul>
+            {fuentes.map(f => (
+              <li key={f.titulo}><a href={f.url} target="_blank" rel="noopener noreferrer">{f.titulo}</a></li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
   );
 }

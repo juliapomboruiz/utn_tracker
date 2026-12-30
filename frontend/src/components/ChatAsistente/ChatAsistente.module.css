@@ -51,6 +51,9 @@
 .asistente li { margin-top: 4px; }
 .asistente strong { color: #f1f5f9; }
 
+.asistente .fuentes { margin-top: 12px; font-size: 13px; color: #94a3b8; }
+.fuentes a { color: #a5b4fc; }
+
 .error {
   padding: 10px 14px;
   color: #fecaca;
