@@ -54,7 +54,7 @@ export default function EditarEstadoModal({ materia: m, materias, onSave, onClos
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div style={{ background:'#0a1120', border:'1px solid #1a2a3d', borderRadius:16,
-        padding:28, width:420, maxWidth:'95vw', boxShadow:'0 32px 64px #000c' }}>
+        padding:28, width:420, maxWidth:'95vw', maxHeight:'92vh', overflowY:'auto', boxShadow:'0 32px 64px #000c' }}>
 
         {/* Header */}
         <div style={{ marginBottom:18 }}>

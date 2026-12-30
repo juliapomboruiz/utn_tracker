@@ -7,6 +7,7 @@ import com.tuusuario.utntracker.domain.enums.Estado;
 import com.tuusuario.utntracker.dto.MateriaResumenDTO;
 import com.tuusuario.utntracker.dto.MateriasDisponiblesDTO;
 import com.tuusuario.utntracker.dto.RequisitosMateriaDTO;
+import com.tuusuario.utntracker.dto.RequisitosPracticaDTO;
 import com.tuusuario.utntracker.repository.MateriaEstadoRepository;
 import com.tuusuario.utntracker.repository.MateriaRepository;
 import com.tuusuario.utntracker.repository.UsuarioRepository;
@@ -23,6 +24,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class ConsultaCarreraService {
+
+    static final int PROYECTO_FINAL = 36;
 
     private final MateriaRepository       materiaRepository;
     private final MateriaEstadoRepository estadoRepository;
@@ -71,6 +74,20 @@ public class ConsultaCarreraService {
                 correlatividadService.calcularFaltantes(materia, Estado.CURSANDO, estados),
                 correlatividadService.calcularFaltantes(materia, Estado.APROBADA, estados),
                 List.of());
+    }
+
+    /**
+     * La PPS no es una materia de la grilla. Para empezarla se pide lo mismo que para inscribirse
+     * a cursar Proyecto Final (Ordenanza 1878, Anexo I), así que se usa esa regla sin copiarla.
+     */
+    @Transactional(readOnly = true)
+    public RequisitosPracticaDTO requisitosPracticaSupervisada(String email) {
+        Materia proyectoFinal = materiaRepository.findAllWithCorrelativas().stream()
+                .filter(m -> m.getId() == PROYECTO_FINAL).findFirst()
+                .orElseThrow(() -> new EntityNotFoundException("Falta Proyecto Final en el plan"));
+        List<Faltante> falta = correlatividadService.calcularFaltantes(
+                proyectoFinal, Estado.CURSANDO, estadosDe(email));
+        return new RequisitosPracticaDTO(falta.isEmpty(), falta);
     }
 
     @Transactional(readOnly = true)

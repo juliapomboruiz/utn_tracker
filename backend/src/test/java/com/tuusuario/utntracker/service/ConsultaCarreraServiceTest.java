@@ -122,6 +122,23 @@ class ConsultaCarreraServiceTest {
     }
 
     @Test
+    @DisplayName("la PPS pide lo mismo que cursar Proyecto Final, no lo que hace falta para rendirlo")
+    void practicaSupervisada() {
+        var proyectoFinal = materia(ConsultaCarreraService.PROYECTO_FINAL, "Proyecto Final", 0);
+        proyectoFinal.getCorrelativasCursar().add(alfa);
+        proyectoFinal.getCorrelativasRendir().add(beta);
+        when(materiaRepository.findAllWithCorrelativas()).thenReturn(List.of(alfa, beta, proyectoFinal));
+
+        conEstados(Map.of(alfa, CURSANDO));
+        var antes = service.requisitosPracticaSupervisada(EMAIL);
+        assertThat(antes.puedeIniciar()).isFalse();
+        assertThat(antes.falta()).containsExactly(new Faltante(1, "Alfa", Faltante.Requisito.CURSADA, CURSANDO));
+
+        conEstados(Map.of(alfa, REGULAR, proyectoFinal, CURSANDO));
+        assertThat(service.requisitosPracticaSupervisada(EMAIL).puedeIniciar()).isTrue();
+    }
+
+    @Test
     @DisplayName("una materia sin estado guardado cuenta como pendiente")
     void porEstado() {
         conEstados(Map.of(alfa, APROBADA));

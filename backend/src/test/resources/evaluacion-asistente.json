@@ -78,6 +78,20 @@
     },
     {
       "alumno": "avanzado",
+      "pregunta": "¿Qué finales tengo que tener aprobados para rendir Proyecto Final?",
+      "consulta": "requisitosDeMateria",
+      "debeDecir": ["Comunicación de Datos", "Simulación", "Seguridad en los Sist|Seguridad en los Sistemas", "Desarrollo de Software"],
+      "noDebeDecir": ["Inglés II", "Física I"]
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Ya puedo empezar la PPS?",
+      "consulta": "requisitosPracticaSupervisada",
+      "debeDecir": ["no|todavía", "Ing. y Calidad de Software|Ingeniería y Calidad de Software", "Redes de Datos", "Adm. de Sistemas|Administración de Sistemas", "Desarrollo de Software"],
+      "noDebeDecir": ["Inglés II", "Comunicación de Datos", "Simulación"]
+    },
+    {
+      "alumno": "avanzado",
       "pregunta": "¿Qué electivas puedo hacer en el primer cuatrimestre?",
       "consulta": "materiasDisponibles",
       "debeDecir": ["Química", "Adm. de Proyectos|Administración de Proyectos", "Dinámica de Sistemas", "Métodos Ágiles", "Ética Profesional"],

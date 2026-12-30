@@ -5,6 +5,7 @@ import com.tuusuario.utntracker.domain.enums.Estado;
 import com.tuusuario.utntracker.dto.MateriaResumenDTO;
 import com.tuusuario.utntracker.dto.MateriasDisponiblesDTO;
 import com.tuusuario.utntracker.dto.RequisitosMateriaDTO;
+import com.tuusuario.utntracker.dto.RequisitosPracticaDTO;
 import com.tuusuario.utntracker.service.ConsultaCarreraService;
 import com.tuusuario.utntracker.service.ProgresoService;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +52,13 @@ public class HerramientasCarrera {
             String nombre,
             ToolContext contexto) {
         return consultaCarreraService.requisitos(email(contexto), nombre);
+    }
+
+    @Tool(description = """
+            Si el alumno ya puede empezar la Práctica Profesional Supervisada (PPS o práctica supervisada) \
+            y qué materias le faltan. No es una materia: no la busques en las otras consultas.""")
+    public RequisitosPracticaDTO requisitosPracticaSupervisada(ToolContext contexto) {
+        return consultaCarreraService.requisitosPracticaSupervisada(email(contexto));
     }
 
     @Tool(description = "Materias del alumno que están en un estado determinado.")
