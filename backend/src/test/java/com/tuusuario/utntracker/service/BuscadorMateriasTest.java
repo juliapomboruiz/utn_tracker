@@ -32,6 +32,32 @@ class BuscadorMateriasTest {
         assertThat(buscar(texto)).containsExactly(esperada);
     }
 
+    @ParameterizedTest(name = "\"{0}\" es {1}")
+    @DisplayName("entiende las siglas que se usan en la facultad")
+    @CsvSource({
+            "DESO,   Desarrollo de Software",
+            "SyPN,   Sistemas y Proc. de Negocio",
+            "SyO,    Sistemas y Proc. de Negocio",
+            "LyED,   Lógica y Estructuras Discretas",
+            "SSL,    Sintaxis y Semántica",
+            "AM1,    Análisis Matemático I",
+            "am 2,   Análisis Matemático II",
+            "AMII,   Análisis Matemático II",
+            "fisica2, Física II",
+            "AGA,    Álgebra y Geometría Analítica",
+            "IO,     Investigación Operativa",
+            "so,     Sistemas Operativos"
+    })
+    void siglas(String sigla, String esperada) {
+        assertThat(buscar(sigla)).containsExactly(esperada);
+    }
+
+    @Test
+    @DisplayName("una sigla que sirve para dos materias trae las dos")
+    void siglaAmbigua() {
+        assertThat(buscar("DS")).contains("Desarrollo de Software", "Dinámica de Sistemas");
+    }
+
     @Test
     @DisplayName("si el nombre es ambiguo devuelve todas las posibles")
     void ambiguo() {
