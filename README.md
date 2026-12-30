@@ -142,6 +142,7 @@ El promedio inventado apareció en una corrida que había dado todo bien: la eva
 - **Correlatividades de solo lectura.** Las tres relaciones de `Materia` con la tabla `correlatividad` están marcadas como `@Immutable`, así Hibernate nunca reescribe los datos del plan.
 - **Migraciones con Flyway.** Cada cambio de la base es un archivo numerado en [`db/migration`](backend/src/main/resources/db/migration), que se aplica solo al arrancar y queda anotado. Hibernate ya no modifica las tablas: solo valida que coincidan con las entidades (`ddl-auto=validate`), y si no coinciden la app no arranca.
 - **Flyway sobre una base con datos.** Producción ya tenía tablas, así que Flyway toma ese estado como punto de partida (*baseline*) y aplica solo las migraciones nuevas.
+- **Los textos viven en el repo, los vectores en la base.** El plan y el reglamento están resumidos en [`documentos`](backend/src/main/resources/documentos), un fragmento por tema. Al arrancar, y en segundo plano, la app los compara con PostgreSQL (pgvector) y le pide a Gemini solo los vectores de los que cambiaron. Si Gemini falla, la app funciona igual y retoma en el próximo arranque. Es la base de la búsqueda en documentos, que todavía está en desarrollo.
 - **Disponibilidad con planes gratuitos.** Render apaga el backend tras 15 minutos sin tráfico y Supabase pausa la base si tiene poca actividad en 7 días. Un [workflow de GitHub Actions](.github/workflows/keep-alive.yml) llama a `/health` tres veces por día, y ese endpoint hace una consulta real a una tabla. Si la base no responde devuelve `503`, el workflow falla y GitHub avisa por mail.
 - **Arranque del backend en un tercio del tiempo.** Render gratuito da 0,1 de CPU y la app tardaba 145 segundos en despertar. Casi todo se iba en cargar y compilar clases, así que el [`Dockerfile`](backend/Dockerfile) levanta la app una vez al construir la imagen y guarda las clases ya procesadas (AppCDS). Además limita el compilador JIT a su primer nivel: se resigna velocidad máxima, que acá no pesa porque la app pasa el tiempo esperando a la base y a Gemini. Con un contenedor local de 0,1 de CPU, el arranque bajó de unos 200 a unos 59 segundos.
 - **Aviso de arranque sin demorar a nadie.** El frontend consulta `/health` al abrirse, pero solo muestra el aviso si la respuesta tarda más de 2 segundos.
@@ -217,8 +218,8 @@ utn_tracker/
 ├── backend/                  API REST en Spring Boot
 │   ├── Dockerfile
 │   └── src/
-│       ├── main/java/…       asistente · config · controller · domain · dto · repository · service
-│       ├── main/resources/   application.properties · db/migration/ · prompts/
+│       ├── main/java/…       asistente · config · controller · documentos · domain · dto · repository · service
+│       ├── main/resources/   application.properties · db/migration/ · documentos/ · prompts/
 │       └── test/java/…       tests unitarios y de integración
 ├── frontend/                 App en Next.js
 │   └── src/

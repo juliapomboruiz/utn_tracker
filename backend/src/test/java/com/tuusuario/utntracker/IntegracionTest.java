@@ -1,5 +1,8 @@
 package com.tuusuario.utntracker;
 
+import com.tuusuario.utntracker.documentos.Fragmento;
+import com.tuusuario.utntracker.repository.FragmentoRepository;
+import com.tuusuario.utntracker.repository.FragmentoRepository.Clave;
 import com.tuusuario.utntracker.repository.UsoAsistenteRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
@@ -16,10 +19,12 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
@@ -43,12 +48,14 @@ class IntegracionTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
+            DockerImageName.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres"));
 
     @Autowired JdbcClient jdbc;
     @Autowired Flyway flyway;
     @Autowired MockMvc mockMvc;
     @Autowired UsoAsistenteRepository usoAsistente;
+    @Autowired FragmentoRepository fragmentos;
 
     @Test
     @DisplayName("en una base vacía, las migraciones crean el esquema y cargan el plan")
@@ -128,6 +135,26 @@ class IntegracionTest {
         assertThat(aceptados).isEqualTo(5);
         assertThat(usoAsistente.totalDelDia(hoy)).isEqualTo(5);
         assertThat(usoAsistente.sumarPregunta("leo@example.com", hoy.plusDays(1), 5)).contains(1);
+    }
+
+    @Test
+    @DisplayName("un texto se guarda con su vector, se reemplaza al corregirlo y se borra")
+    void fragmentosConVector() {
+        var clave = new Clave("Ord. 1", "Notas");
+        fragmentos.guardar(new Fragmento("Notas", null, "Ord. 1", "https://a", "Con 4."), "h1", new float[768]);
+        float[] vector = new float[768];
+        vector[0] = 0.5f;
+        vector[1] = -1.5e-5f; // Java lo escribe en notación científica
+        fragmentos.guardar(new Fragmento("Notas", "8.2", "Ord. 1", "https://a", "Con 6."), "h2", vector);
+
+        assertThat(fragmentos.huellas()).containsExactly(Map.entry(clave, "h2"));
+        assertThat(jdbc.sql("SELECT texto || ' ' || punto FROM documento_fragmento").query(String.class).single())
+                .isEqualTo("Con 6. 8.2");
+        assertThat(jdbc.sql("SELECT embedding::text FROM documento_fragmento").query(String.class).single())
+                .startsWith("[0.5,-1.5e-05,0,");
+
+        fragmentos.borrar(clave);
+        assertThat(fragmentos.huellas()).isEmpty();
     }
 
     private ResultActions cambiarEstado(String token, int materia, String estado) throws Exception {
