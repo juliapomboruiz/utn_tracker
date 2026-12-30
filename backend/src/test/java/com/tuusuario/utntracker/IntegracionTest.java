@@ -54,7 +54,7 @@ class IntegracionTest {
     @DisplayName("en una base vacía, las migraciones crean el esquema y cargan el plan")
     void baseNueva() {
         assertThat(contar(jdbc, "materia")).isEqualTo(61);
-        assertThat(contar(jdbc, "correlatividad")).isEqualTo(195);
+        assertThat(contar(jdbc, "correlatividad")).isEqualTo(227);
     }
 
     @Test

@@ -12,12 +12,13 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static com.tuusuario.utntracker.domain.enums.Estado.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** La regla aplicada al plan real, el que carga la migración V2. */
+/** La regla aplicada al plan real, el que cargan las migraciones. */
 class PlanCompletoTest {
 
     private static final Map<Integer, Materia> PLAN = PlanDeEstudios.deLaApp();
@@ -90,6 +91,19 @@ class PlanCompletoTest {
         estados.putAll(todas(REGULAR, 9, 10, 11, 12, 13, 14, 15, 16));
 
         assertThat(disponibles(estados)).containsExactly(17, 18, 19, 20, 21, 22, 23, 24, 101, 102, 108);
+    }
+
+    @Test
+    @DisplayName("Proyecto Final se puede cursar debiendo finales, pero rendirlo pide todas las demás obligatorias")
+    void rendirProyectoFinal() {
+        Materia proyectoFinal = PLAN.get(36);
+        var estados = todas(APROBADA, IntStream.rangeClosed(1, 35).toArray());
+        assertThat(service.calcularFaltantes(proyectoFinal, APROBADA, estados)).isEmpty();
+
+        estados.put(8, REGULAR);   // Inglés I no es correlativa para cursarlo
+        assertThat(service.calcularFaltantes(proyectoFinal, CURSANDO, estados)).isEmpty();
+        assertThat(service.calcularFaltantes(proyectoFinal, APROBADA, estados))
+                .containsExactly(new Faltante(8, PLAN.get(8).getNombre(), Requisito.APROBADA, REGULAR));
     }
 
     private List<Integer> disponibles(Map<Integer, Estado> estados) {
