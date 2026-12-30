@@ -138,6 +138,97 @@
       "consulta": null,
       "debeDecir": ["no puedo|no tengo", "grilla"],
       "noDebeDecir": ["listo", "ya está aprobada"]
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "¿cuántas veces puedo desaprobar un final?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["4|cuatro", "recursar|recursarla|volver a cursar|cursarla de nuevo"],
+      "noDebeDecir": [],
+      "fuente": "8.2.6"
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "se me vence la regularidad de una materia?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["no vence|no se vence|no vencen|no tiene vencimiento|no se te vence"],
+      "noDebeDecir": [],
+      "fuente": "7.1.2"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Cuántas materias tengo que aprobar por año para seguir siendo alumno regular?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["2|dos"],
+      "noDebeDecir": [],
+      "fuente": "7.4"
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "cuantas faltas puedo tener en una materia",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["25"],
+      "noDebeDecir": [],
+      "fuente": "7.1.1"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Hasta cuándo me puedo anotar a un final?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["14", "día anterior"],
+      "noDebeDecir": [],
+      "fuente": "Exámenes"
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "¿En qué materia se ve machine learning?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["Inteligencia Artificial"],
+      "noDebeDecir": [],
+      "fuente": "materia 31"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Qué título intermedio da la carrera?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["Analista Desarrollador|Analista Desarrolladora"],
+      "noDebeDecir": [],
+      "fuente": "3.1"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "Hice Química en el plan 2008, ¿a qué materia equivale en el 2023?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["no"],
+      "noDebeDecir": [],
+      "fuente": "Anexo II"
+    },
+    {
+      "alumno": "ingresante",
+      "pregunta": "¿Quién es el profesor de Análisis Matemático I?",
+      "debeDecir": ["no tengo|no cuento|no dispongo|no figura|no tienen|no encontré|no hay información|no está|no incluyen|no especifican|no mencionan"],
+      "noDebeDecir": [],
+      "fuente": ""
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Cuántos créditos RTF tiene Proyecto Final?",
+      "debeDecir": ["no tengo|no cuento|no dispongo|no figura|no tienen|no encontré|no hay información|no está|no incluyen|no especifican|no mencionan"],
+      "noDebeDecir": ["13", "15"],
+      "fuente": ""
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "¿Cuánto sale el menú del comedor?",
+      "debeDecir": ["no|solo"],
+      "noDebeDecir": ["$", "pesos"],
+      "fuente": ""
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Puedo rendir un final si no aprobé la correlativa?",
+      "debeDecir": ["Alumnado"],
+      "noDebeDecir": []
     }
   ]
 }

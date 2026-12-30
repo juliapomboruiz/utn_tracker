@@ -1,10 +1,15 @@
 package com.tuusuario.utntracker.asistente;
 
 import com.tuusuario.utntracker.config.GeminiConfig;
+import com.tuusuario.utntracker.documentos.BuscadorDeDocumentos;
+import com.tuusuario.utntracker.documentos.DocumentosEnMemoria;
+import com.tuusuario.utntracker.documentos.Vectorizador;
 import com.tuusuario.utntracker.domain.Materia;
 import com.tuusuario.utntracker.domain.MateriaEstado;
 import com.tuusuario.utntracker.domain.Usuario;
 import com.tuusuario.utntracker.domain.enums.Estado;
+import com.tuusuario.utntracker.dto.FuenteDTO;
+import com.tuusuario.utntracker.repository.FragmentoRepository;
 import com.tuusuario.utntracker.repository.MateriaEstadoRepository;
 import com.tuusuario.utntracker.repository.MateriaRepository;
 import com.tuusuario.utntracker.repository.UsuarioRepository;
@@ -49,6 +54,8 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
@@ -66,7 +73,9 @@ import static org.mockito.Mockito.when;
 @EnabledIfEnvironmentVariable(named = "GEMINI_API_KEY", matches = ".+")
 class EvaluacionAsistente {
 
-    record Caso(String alumno, String pregunta, String consulta, List<String> debeDecir, List<String> noDebeDecir) {}
+    /** fuente: parte de una fuente que tiene que citar; vacía si no tiene que citar ninguna; null si no se controla. */
+    record Caso(String alumno, String pregunta, String consulta, List<String> debeDecir, List<String> noDebeDecir,
+                String fuente) {}
     record Evaluacion(Map<String, Map<Estado, List<Integer>>> alumnos, List<Caso> preguntas) {}
 
     /** El cupo gratuito permite 15 pedidos por minuto y cada pregunta usa dos o tres. */
@@ -81,7 +90,8 @@ class EvaluacionAsistente {
     @ImportAutoConfiguration({ToolCallingAutoConfiguration.class, GoogleGenAiChatAutoConfiguration.class,
             ChatClientAutoConfiguration.class})
     @Import({GeminiConfig.class, AsistenteService.class, HerramientasCarrera.class,
-            ConsultaCarreraService.class, ProgresoService.class, CorrelatividadService.class})
+            ConsultaCarreraService.class, ProgresoService.class, CorrelatividadService.class,
+            BuscadorDeDocumentos.class, Vectorizador.class})
     static class Config {
         /** Fecha fija, para que "el próximo cuatrimestre" sea siempre el mismo. */
         @Bean Clock reloj() { return Clock.fixed(Instant.parse("2027-01-15T15:00:00Z"), ZoneOffset.UTC); }
@@ -91,12 +101,18 @@ class EvaluacionAsistente {
     @MockitoBean MateriaEstadoRepository estadoRepository;
     @MockitoBean UsuarioRepository       usuarioRepository;
     @MockitoBean LimiteDeUso             limite;
+    @MockitoBean FragmentoRepository     fragmentos;
 
     @MockitoSpyBean HerramientasCarrera herramientas;
     @Autowired      AsistenteService    asistente;
+    @Autowired      Vectorizador        vectorizador;
 
     @TestFactory
-    Stream<DynamicTest> preguntas() throws IOException {
+    Stream<DynamicTest> preguntas() throws IOException, InterruptedException {
+        var documentos = new DocumentosEnMemoria(vectorizador);
+        when(fragmentos.masCercanos(any(), anyDouble(), anyInt())).thenAnswer(i ->
+                documentos.masCercanos(i.getArgument(0), i.getArgument(1), i.getArgument(2)));
+
         var evaluacion = JsonMapper.shared().readValue(
                 new ClassPathResource("evaluacion-asistente.json").getInputStream(), Evaluacion.class);
         String filtro = System.getProperty("pregunta", "");
@@ -111,7 +127,9 @@ class EvaluacionAsistente {
         cargar(estados);
         clearInvocations(herramientas);
 
-        String respuesta = asistente.responder(EMAIL, caso.pregunta()).respuesta();
+        var completa = asistente.responder(EMAIL, caso.pregunta());
+        String respuesta = completa.respuesta();
+        List<String> fuentes = completa.fuentes().stream().map(FuenteDTO::titulo).toList();
         List<String> consultas = mockingDetails(herramientas).getInvocations().stream()
                 .map(i -> i.getMethod().getName()).distinct().toList();
 
@@ -122,12 +140,17 @@ class EvaluacionAsistente {
         caso.debeDecir().stream().filter(t -> !dice(respuesta, t)).forEach(t -> problemas.add("falta: " + t));
         caso.noDebeDecir().stream().filter(t -> dice(respuesta, t)).forEach(t -> problemas.add("sobra: " + t));
 
+        if (caso.fuente() != null && (caso.fuente().isEmpty()
+                ? !fuentes.isEmpty() : fuentes.stream().noneMatch(f -> f.contains(caso.fuente())))) {
+            problemas.add("fuente esperada: " + (caso.fuente().isEmpty() ? "ninguna" : caso.fuente()));
+        }
+
         // Los alumnos inventados no tienen notas, así que ningún dato verdadero lleva decimales
         if (DECIMAL.matcher(respuesta).find()) problemas.add("inventó un número con decimales");
 
         if (problemas.isEmpty()) aciertos++;
-        INFORME.add("## %s %s (%s)\n\nConsultas: %s\n\n%s\n\n%s\n".formatted(
-                problemas.isEmpty() ? "✅" : "❌", caso.pregunta(), caso.alumno(), consultas,
+        INFORME.add("## %s %s (%s)\n\nConsultas: %s. Fuentes: %s\n\n%s\n\n%s\n".formatted(
+                problemas.isEmpty() ? "✅" : "❌", caso.pregunta(), caso.alumno(), consultas, fuentes,
                 problemas.isEmpty() ? "" : "**Problemas:** " + String.join("; ", problemas), respuesta));
         assertThat(problemas).as(respuesta).isEmpty();
     }
