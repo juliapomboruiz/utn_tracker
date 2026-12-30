@@ -1,15 +1,21 @@
 package com.tuusuario.utntracker.asistente;
 
 import com.tuusuario.utntracker.domain.enums.Cuatrimestre;
+import com.tuusuario.utntracker.dto.IntercambioDTO;
 import com.tuusuario.utntracker.dto.RespuestaAsistenteDTO;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Lleva la pregunta al modelo y devuelve su respuesta. El modelo interpreta y redacta;
@@ -39,8 +45,12 @@ public class AsistenteService {
         this.reloj = reloj;
     }
 
-    /** El email solo viaja a las herramientas: nunca forma parte de lo que recibe el modelo. */
-    public RespuestaAsistenteDTO responder(String email, String pregunta) {
+    /**
+     * El email solo viaja a las herramientas: nunca forma parte de lo que recibe el modelo.
+     * Los anteriores vienen del navegador, así que podrían estar alterados. No es un riesgo: sirven para
+     * entender la pregunta, y las herramientas siguen leyendo solo los datos de la sesión.
+     */
+    public RespuestaAsistenteDTO responder(String email, String pregunta, List<IntercambioDTO> anteriores) {
         if (!habilitado) throw new AsistenteNoDisponibleException(null);
         int restantes = limite.registrarPregunta(email);
 
@@ -53,6 +63,7 @@ public class AsistenteService {
                             "hoy", hoy,
                             "proximoCuatrimestre", Cuatrimestre.proximo(hoy),
                             "anio", Cuatrimestre.anioDelProximo(hoy))))
+                    .messages(comoMensajes(anteriores))
                     .user(pregunta)
                     .tools(herramientas)
                     .toolContext(Map.of(HerramientasCarrera.EMAIL, email, HerramientasCarrera.TEXTOS, textos))
@@ -65,5 +76,11 @@ public class AsistenteService {
         String limpia = TextosConsultados.sinMarca(respuesta);
         if (limpia.isEmpty()) throw new AsistenteNoDisponibleException(null);
         return new RespuestaAsistenteDTO(limpia, textos.fuentes(respuesta), restantes);
+    }
+
+    private static List<Message> comoMensajes(List<IntercambioDTO> anteriores) {
+        return anteriores.stream()
+                .flatMap(a -> Stream.<Message>of(new UserMessage(a.pregunta()), new AssistantMessage(a.respuesta())))
+                .toList();
     }
 }

@@ -6,6 +6,7 @@ import com.tuusuario.utntracker.asistente.LimiteAlcanzadoException;
 import com.tuusuario.utntracker.config.JwtService;
 import com.tuusuario.utntracker.config.SecurityConfig;
 import com.tuusuario.utntracker.dto.FuenteDTO;
+import com.tuusuario.utntracker.dto.IntercambioDTO;
 import com.tuusuario.utntracker.dto.RespuestaAsistenteDTO;
 import com.tuusuario.utntracker.service.UserDetailsServiceImpl;
 import org.junit.jupiter.api.DisplayName;
@@ -19,8 +20,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.util.Collections;
 import java.util.List;
 
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,7 +44,7 @@ class AsistenteControllerTest {
     @WithMockUser("alumno@utn.edu.ar")
     @DisplayName("responde la pregunta del usuario de la sesión")
     void responde() throws Exception {
-        when(asistenteService.responder("alumno@utn.edu.ar", "¿Qué puedo cursar?"))
+        when(asistenteService.responder("alumno@utn.edu.ar", "¿Qué puedo cursar?", List.of()))
                 .thenReturn(new RespuestaAsistenteDTO("Física II",
                         List.of(new FuenteDTO("Ordenanza 1878, Anexo I", "https://example.com/1878.pdf")), 19));
 
@@ -57,7 +60,7 @@ class AsistenteControllerTest {
     @WithMockUser("alumno@utn.edu.ar")
     @DisplayName("503 con un mensaje claro si el asistente no está disponible")
     void noDisponible() throws Exception {
-        when(asistenteService.responder("alumno@utn.edu.ar", "Hola"))
+        when(asistenteService.responder("alumno@utn.edu.ar", "Hola", List.of()))
                 .thenThrow(new AsistenteNoDisponibleException(null));
 
         preguntar("Hola")
@@ -69,7 +72,7 @@ class AsistenteControllerTest {
     @WithMockUser("alumno@utn.edu.ar")
     @DisplayName("429 si ya no le quedan preguntas por hoy")
     void sinPreguntas() throws Exception {
-        when(asistenteService.responder("alumno@utn.edu.ar", "Hola"))
+        when(asistenteService.responder("alumno@utn.edu.ar", "Hola", List.of()))
                 .thenThrow(new LimiteAlcanzadoException("Ya usaste las de hoy"));
 
         preguntar("Hola")
@@ -87,6 +90,25 @@ class AsistenteControllerTest {
     }
 
     @Test
+    @WithMockUser("alumno@utn.edu.ar")
+    @DisplayName("acepta hasta tres preguntas anteriores, y las pasa al asistente")
+    void conAnteriores() throws Exception {
+        var anterior = "{\"pregunta\":\"¿Puedo cursar Física II?\",\"respuesta\":\"No.\"}";
+        when(asistenteService.responder("alumno@utn.edu.ar", "¿Por qué?",
+                List.of(new IntercambioDTO("¿Puedo cursar Física II?", "No."))))
+                .thenReturn(new RespuestaAsistenteDTO("Te falta Física I", List.of(), 18));
+
+        preguntar("¿Por qué?", anterior).andExpect(status().isOk())
+                .andExpect(jsonPath("$.respuesta").value("Te falta Física I"));
+
+        clearInvocations(asistenteService);
+        preguntar("Hola", String.join(",", Collections.nCopies(4, anterior))).andExpect(status().isBadRequest());
+        preguntar("Hola", "{\"pregunta\":\"Hola\",\"respuesta\":\"\"}").andExpect(status().isBadRequest());
+        preguntar("Hola", "null").andExpect(status().isBadRequest());
+        verifyNoInteractions(asistenteService);
+    }
+
+    @Test
     @DisplayName("sin sesión no se puede preguntar")
     void sinSesion() throws Exception {
         preguntar("Hola").andExpect(status().isForbidden());
@@ -96,5 +118,10 @@ class AsistenteControllerTest {
     private ResultActions preguntar(String pregunta) throws Exception {
         return mockMvc.perform(post("/api/asistente").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"pregunta\":\"%s\"}".formatted(pregunta)));
+    }
+
+    private ResultActions preguntar(String pregunta, String anteriores) throws Exception {
+        return mockMvc.perform(post("/api/asistente").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pregunta\":\"%s\",\"anteriores\":[%s]}".formatted(pregunta, anteriores)));
     }
 }

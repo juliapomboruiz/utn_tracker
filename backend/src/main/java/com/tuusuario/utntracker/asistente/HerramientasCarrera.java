@@ -85,7 +85,7 @@ public class HerramientasCarrera {
             No la uses para saber qué puede cursar el alumno ni cómo va: para eso están las otras consultas.""")
     public ResultadoBusqueda buscarEnDocumentos(
             @ToolParam(description = """
-                    La pregunta del alumno, completa y sin siglas. No la resumas en palabras sueltas: \
+                    La pregunta del alumno, completa y sin siglas. Si sigue un tema anterior, agregá ese tema. No la resumas en palabras sueltas: \
                     se busca por significado, y una oración completa encuentra mejor el texto.""")
             String consulta,
             ToolContext contexto) {

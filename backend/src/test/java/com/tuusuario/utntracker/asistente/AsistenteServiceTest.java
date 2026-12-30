@@ -5,6 +5,7 @@ import com.tuusuario.utntracker.documentos.Fragmento;
 import com.tuusuario.utntracker.domain.enums.Cuatrimestre;
 import com.tuusuario.utntracker.domain.enums.Estado;
 import com.tuusuario.utntracker.dto.FuenteDTO;
+import com.tuusuario.utntracker.dto.IntercambioDTO;
 import com.tuusuario.utntracker.dto.MateriaResumenDTO;
 import com.tuusuario.utntracker.dto.MateriasDisponiblesDTO;
 import com.tuusuario.utntracker.dto.RespuestaAsistenteDTO;
@@ -19,6 +20,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -67,7 +70,7 @@ class AsistenteServiceTest {
 
         when(limite.registrarPregunta(EMAIL)).thenReturn(19);
 
-        var respuesta = asistente(true).responder(EMAIL, "¿Qué puedo cursar?");
+        var respuesta = asistente(true).responder(EMAIL, "¿Qué puedo cursar?", List.of());
 
         assertThat(respuesta).isEqualTo(new RespuestaAsistenteDTO("Podés cursar Física II.", List.of(), 19));
         var resultado = (ToolResponseMessage) promptsEnviados(2).getLast().getInstructions().getLast();
@@ -80,7 +83,7 @@ class AsistenteServiceTest {
         when(modelo.call(any(Prompt.class))).thenReturn(
                 pideConsulta("materiasPorEstado", "{\"estado\":\"CURSANDO\"}"), responde("Ninguna."));
 
-        asistente(true).responder(EMAIL, "¿Qué estoy cursando?");
+        asistente(true).responder(EMAIL, "¿Qué estoy cursando?", List.of());
 
         verify(consultas).materiasEnEstado(EMAIL, Estado.CURSANDO);
         assertThat(promptsEnviados(2)).allSatisfy(prompt -> {
@@ -101,7 +104,7 @@ class AsistenteServiceTest {
                 pideConsulta("buscarEnDocumentos", "{\"consulta\":\"faltas permitidas\"}"),
                 responde("Podés faltar hasta el 25 %.\n\nTEXTOS USADOS: 2"));
 
-        var respuesta = asistente(true).responder(EMAIL, "¿Cuánto puedo faltar?");
+        var respuesta = asistente(true).responder(EMAIL, "¿Cuánto puedo faltar?", List.of());
 
         assertThat(respuesta.respuesta()).isEqualTo("Podés faltar hasta el 25 %.");
         assertThat(respuesta.fuentes()).containsExactly(new FuenteDTO("Ord. 1549, punto 7.1.1", "https://a"));
@@ -118,7 +121,7 @@ class AsistenteServiceTest {
                 pideConsulta("buscarEnDocumentos", "{\"consulta\":\"comedor\"}"),
                 responde("No tengo esa información.\nTEXTOS USADOS: 1"));
 
-        var respuesta = asistente(true).responder(EMAIL, "¿Cuánto sale el comedor?");
+        var respuesta = asistente(true).responder(EMAIL, "¿Cuánto sale el comedor?", List.of());
 
         assertThat(respuesta.respuesta()).isEqualTo("No tengo esa información.");
         assertThat(respuesta.fuentes()).isEmpty();
@@ -131,11 +134,26 @@ class AsistenteServiceTest {
     void instrucciones() {
         when(modelo.call(any(Prompt.class))).thenReturn(responde("Hola"));
 
-        asistente(true).responder(EMAIL, "Hola {llaves}");
+        asistente(true).responder(EMAIL, "Hola {llaves}", List.of());
 
         Prompt prompt = promptsEnviados(1).getFirst();
         assertThat(prompt.getSystemMessage().getText()).contains("Hoy es 2026-12-29", "PRIMERO de 2027");
         assertThat(prompt.getUserMessage().getText()).isEqualTo("Hola {llaves}");
+    }
+
+    @Test
+    @DisplayName("el modelo recibe la conversación en orden: instrucciones, lo anterior y la pregunta nueva")
+    void conversacion() {
+        when(modelo.call(any(Prompt.class))).thenReturn(responde("Que apruebes Física I."));
+
+        asistente(true).responder(EMAIL, "¿y para rendirla?", List.of(
+                new IntercambioDTO("¿Puedo cursar Física II?", "No, te falta {Física I}.")));
+
+        var mensajes = promptsEnviados(1).getFirst().getInstructions();
+        assertThat(mensajes).extracting(Message::getMessageType).containsExactly(
+                MessageType.SYSTEM, MessageType.USER, MessageType.ASSISTANT, MessageType.USER);
+        assertThat(mensajes.subList(1, 4)).extracting(Message::getText).containsExactly(
+                "¿Puedo cursar Física II?", "No, te falta {Física I}.", "¿y para rendirla?");
     }
 
     @Test
@@ -145,9 +163,9 @@ class AsistenteServiceTest {
                 .thenThrow(new IllegalStateException("429 cupo agotado")).thenReturn(responde(""));
         var asistente = asistente(true);
 
-        assertThatThrownBy(() -> asistente.responder(EMAIL, "Hola"))
+        assertThatThrownBy(() -> asistente.responder(EMAIL, "Hola", List.of()))
                 .isInstanceOf(AsistenteNoDisponibleException.class).hasMessageNotContaining("429");
-        assertThatThrownBy(() -> asistente.responder(EMAIL, "Hola"))
+        assertThatThrownBy(() -> asistente.responder(EMAIL, "Hola", List.of()))
                 .isInstanceOf(AsistenteNoDisponibleException.class);
     }
 
@@ -156,7 +174,7 @@ class AsistenteServiceTest {
     void sinPreguntas() {
         when(limite.registrarPregunta(EMAIL)).thenThrow(new LimiteAlcanzadoException("Ya usaste las de hoy"));
 
-        assertThatThrownBy(() -> asistente(true).responder(EMAIL, "Hola"))
+        assertThatThrownBy(() -> asistente(true).responder(EMAIL, "Hola", List.of()))
                 .isInstanceOf(LimiteAlcanzadoException.class);
         verify(modelo, never()).call(any(Prompt.class));
     }
@@ -164,7 +182,7 @@ class AsistenteServiceTest {
     @Test
     @DisplayName("sin clave configurada no llama al modelo ni descuenta preguntas")
     void sinClave() {
-        assertThatThrownBy(() -> asistente(false).responder(EMAIL, "Hola"))
+        assertThatThrownBy(() -> asistente(false).responder(EMAIL, "Hola", List.of()))
                 .isInstanceOf(AsistenteNoDisponibleException.class);
         verifyNoInteractions(limite);
         verify(modelo, never()).call(any(Prompt.class));
