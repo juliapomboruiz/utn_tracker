@@ -66,7 +66,8 @@ public class AsistenteService {
                     .messages(comoMensajes(anteriores))
                     .user(pregunta)
                     .tools(herramientas)
-                    .toolContext(Map.of(HerramientasCarrera.EMAIL, email, HerramientasCarrera.TEXTOS, textos))
+                    .toolContext(Map.of(HerramientasCarrera.EMAIL, email, HerramientasCarrera.TEXTOS, textos,
+                            HerramientasCarrera.PREGUNTA, pregunta))
                     .call()
                     .content();
         } catch (RuntimeException e) {

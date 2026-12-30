@@ -97,7 +97,7 @@ class AsistenteServiceTest {
     @Test
     @DisplayName("la fuente la arma Java con el texto que usó el modelo, y el alumno no ve la marca")
     void fuentes() {
-        when(buscador.buscar("faltas permitidas")).thenReturn(List.of(
+        when(buscador.buscar("¿Cuánto puedo faltar?", "faltas permitidas")).thenReturn(List.of(
                 new Fragmento("Notas", "8.2.3", "Ord. 1549", "https://a", "Se aprueba con 6."),
                 new Fragmento("Faltas", "7.1.1", "Ord. 1549", "https://a", "Hasta el 25 %.")));
         when(modelo.call(any(Prompt.class))).thenReturn(
@@ -116,7 +116,7 @@ class AsistenteServiceTest {
     @Test
     @DisplayName("si ningún documento habla del tema, se lo dice al modelo y no hay fuentes")
     void sinTextos() {
-        when(buscador.buscar(any())).thenReturn(List.of());
+        when(buscador.buscar(any(), any())).thenReturn(List.of());
         when(modelo.call(any(Prompt.class))).thenReturn(
                 pideConsulta("buscarEnDocumentos", "{\"consulta\":\"comedor\"}"),
                 responde("No tengo esa información.\nTEXTOS USADOS: 1"));

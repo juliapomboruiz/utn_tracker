@@ -28,6 +28,7 @@ public class HerramientasCarrera {
 
     static final String EMAIL  = "email";
     static final String TEXTOS = "textos";
+    static final String PREGUNTA = "pregunta";
 
     private final ConsultaCarreraService consultaCarreraService;
     private final ProgresoService        progresoService;
@@ -90,7 +91,8 @@ public class HerramientasCarrera {
             String consulta,
             ToolContext contexto) {
         var textos = (TextosConsultados) contexto.getContext().get(TEXTOS);
-        return ResultadoBusqueda.de(buscador.buscar(consulta), textos);
+        var pregunta = (String) contexto.getContext().get(PREGUNTA);
+        return ResultadoBusqueda.de(buscador.buscar(pregunta, consulta), textos);
     }
 
     private String email(ToolContext contexto) {
