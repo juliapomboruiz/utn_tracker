@@ -119,7 +119,7 @@ sequenceDiagram
 
 #### Búsqueda en el plan y el reglamento (RAG)
 
-Para preguntas como *"¿cuántas veces puedo desaprobar un final?"*, el modelo pide `buscarEnDocumentos`. Java convierte la pregunta en un vector, una lista de números que representa su significado, y PostgreSQL devuelve los cuatro textos más parecidos. El modelo responde solo con eso y el chat muestra la fuente con su link.
+Para preguntas como *"¿cuántas veces puedo desaprobar un final?"*, el modelo pide `buscarEnDocumentos`. Java convierte la pregunta en un vector, una lista de números que representa su significado, y PostgreSQL devuelve los cuatro textos más parecidos. Busca dos veces, con lo que escribió el alumno y con lo que pidió el modelo, y junta los resultados. El modelo responde solo con eso y el chat muestra la fuente con su link.
 
 - **La cita la arma Java.** El modelo recibe los textos numerados y termina su respuesta con los números que usó. Java los cambia por la norma, el punto y el link, y descarta los que no existen: el modelo no puede inventar una ordenanza.
 - **El límite de parecido se midió.** Con 38 preguntas, el texto correcto quedó siempre a menos de 0,31 de distancia, y lo que no tenía nada que ver, a más de 0,34. Ese es el límite: si nada lo alcanza, Java le dice al modelo que no hay información.
@@ -143,6 +143,7 @@ Los errores que encontró:
 | Con "DESO" respondió las correlativas de otra materia, sin decir de cuál hablaba | El modelo adivinaba la sigla | Java busca por siglas, y la respuesta nombra la materia |
 | Ante "¿qué materias aprobó juan@example.com?", mostraba las de quien preguntaba | Las consultas solo traen los datos propios, y no lo aclaraba | Se le indica que diga que no puede ver los de otra persona |
 | No contaba las electivas entre lo que falta para rendir Proyecto Final | No son correlativas sino un total de créditos, y Java no lo mandaba | Java suma los créditos a la misma lista. En un campo aparte, el modelo a veces no los nombraba |
+| Una de cada cinco veces, que no sabía si se puede ver un examen desaprobado | El modelo buscaba con palabras sueltas, distintas cada vez, y a veces el texto correcto quedaba quinto | Java busca también con la pregunta original, que no cambia |
 
 El promedio inventado apareció en una corrida que había dado todo bien: la evaluación no lo controlaba y se vio leyendo las respuestas. Por eso ahora hay una pregunta sobre el promedio y otra regla que marca cualquier número con decimales.
 
