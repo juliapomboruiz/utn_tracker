@@ -112,6 +112,8 @@ sequenceDiagram
 - **La respuesta se dibuja como texto.** El frontend solo reconoce párrafos, listas y negritas: si el modelo devolviera HTML, se vería escrito y no se ejecutaría.
 - **Es opcional.** Sin `GEMINI_API_KEY` la app funciona igual y el asistente responde `503`.
 
+- **La configuración también se prueba.** En producción Gemini rechazaba una clave correcta: el starter de Spring AI creaba el cliente antes de que Spring reemplazara los `${...}`, y a Google le llegaba ese texto en lugar de la clave. En las pruebas no se veía, porque ahí la clave la agregaba la red. [`ConfiguracionGeminiTest`](backend/src/test/java/com/tuusuario/utntracker/asistente/ConfiguracionGeminiTest.java) arma el cliente con la configuración real y verifica qué clave usa.
+
 #### Evaluación
 
 Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [16 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir y lo que no. Se corren a mano contra Gemini, porque usan internet y cupo:
