@@ -48,10 +48,11 @@ public class HerramientasCarrera {
             Estado de una materia y qué correlativas le faltan al alumno para cursarla y para aprobarla. \
             puedeCursar es la respuesta definitiva a si puede empezar a cursarla. Si es false y no le faltan \
             correlativas, el motivo está en materia: ya no se dicta, o el alumno ya la cursa, regularizó o aprobó. \
+            tambienFaltaParaAprobar completa a faltaParaAprobar: si no está vacío, nombralo. \
             Si materia es null, el nombre era ambiguo o no existe: \
             elegí uno de coincidencias y volvé a consultar, o preguntale al alumno a cuál se refiere.""")
     public RequisitosMateriaDTO requisitosDeMateria(
-            @ToolParam(description = "Nombre completo de la materia, sin siglas. Ejemplo: Análisis Matemático II")
+            @ToolParam(description = "La materia, tal como la nombró el alumno. Si usó una sigla, pasá la sigla sin interpretarla")
             String nombre,
             ToolContext contexto) {
         return consultaCarreraService.requisitos(email(contexto), nombre);
