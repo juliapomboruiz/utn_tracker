@@ -82,7 +82,7 @@ class AsistenteServiceTest {
         assertThat(promptsEnviados(2)).allSatisfy(prompt -> {
             assertThat(prompt.getInstructions().toString()).doesNotContain(EMAIL);
             var herramientas = ((ToolCallingChatOptions) prompt.getOptions()).getToolCallbacks();
-            assertThat(herramientas).hasSize(4).allSatisfy(h ->
+            assertThat(herramientas).hasSize(5).allSatisfy(h ->
                     assertThat(h.getToolDefinition().inputSchema()).doesNotContainIgnoringCase("email", "contexto"));
         });
     }
