@@ -34,7 +34,7 @@ class CargaDeDocumentosTest {
 
     @BeforeEach
     void preparar() {
-        carga = new CargaDeDocumentos(lector, vectorizador, repositorio, true, Duration.ZERO);
+        carga = new CargaDeDocumentos(lector, vectorizador, repositorio, true, Duration.ZERO, Duration.ZERO);
     }
 
     @Test
@@ -91,7 +91,7 @@ class CargaDeDocumentosTest {
     }
 
     @Test
-    @DisplayName("si Gemini falla a mitad de camino, la app sigue y queda guardado lo que se cargó")
+    @DisplayName("si Gemini falla siempre, guarda lo que pudo y deja de insistir al tercer intento")
     void fallaGemini() {
         archivos(FALTAS, NOTAS);
         guardados(Map.of());
@@ -100,14 +100,30 @@ class CargaDeDocumentosTest {
 
         assertThatCode(carga::intentarActualizar).doesNotThrowAnyException();
 
-        verify(repositorio).guardar(FALTAS, huella(FALTAS), VECTOR);
+        verify(repositorio, atLeastOnce()).guardar(FALTAS, huella(FALTAS), VECTOR);
         verify(repositorio, never()).guardar(eq(NOTAS), any(), any());
+        verify(vectorizador, times(3)).deFragmento(NOTAS);
+    }
+
+    @Test
+    @DisplayName("si se agotó el cupo del minuto, el segundo intento sigue desde donde quedó")
+    void retoma() {
+        archivos(FALTAS, NOTAS);
+        when(repositorio.huellas()).thenReturn(new HashMap<>())
+                .thenReturn(new HashMap<>(Map.of(Clave.de(FALTAS), huella(FALTAS))));
+        when(vectorizador.deFragmento(FALTAS)).thenReturn(VECTOR);
+        when(vectorizador.deFragmento(NOTAS)).thenThrow(new IllegalStateException("sin cupo")).thenReturn(VECTOR);
+
+        carga.intentarActualizar();
+
+        verify(repositorio).guardar(FALTAS, huella(FALTAS), VECTOR);
+        verify(repositorio).guardar(NOTAS, huella(NOTAS), VECTOR);
     }
 
     @Test
     @DisplayName("sin clave de Gemini no hace nada")
     void asistenteApagado() {
-        new CargaDeDocumentos(lector, vectorizador, repositorio, false, Duration.ZERO).alArrancar();
+        new CargaDeDocumentos(lector, vectorizador, repositorio, false, Duration.ZERO, Duration.ZERO).alArrancar();
 
         verifyNoInteractions(lector, vectorizador, repositorio);
     }

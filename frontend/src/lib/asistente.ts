@@ -2,8 +2,12 @@ import { API_BASE } from './api';
 
 export const MAXIMO_CARACTERES = 500;
 
+/** De dónde salió la respuesta. La arma el backend, no el modelo. */
+export interface Fuente { titulo: string; url: string; }
+
 export interface RespuestaAsistente {
   respuesta: string;
+  fuentes: Fuente[];
   preguntasRestantes: number;
 }
 

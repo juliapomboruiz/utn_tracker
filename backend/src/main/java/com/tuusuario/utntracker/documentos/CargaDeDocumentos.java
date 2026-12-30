@@ -25,20 +25,25 @@ public class CargaDeDocumentos {
 
     private static final Logger log = LoggerFactory.getLogger(CargaDeDocumentos.class);
 
+    private static final int INTENTOS = 3;
+
     private final LectorDeDocumentos lector;
     private final Vectorizador vectorizador;
     private final FragmentoRepository repositorio;
     private final boolean habilitado;
     private final Duration pausa;
+    private final Duration pausaReintento;
 
     public CargaDeDocumentos(LectorDeDocumentos lector, Vectorizador vectorizador, FragmentoRepository repositorio,
                              @Value("${app.asistente.habilitado}") boolean habilitado,
-                             @Value("${app.asistente.pausa-entre-textos}") Duration pausa) {
+                             @Value("${app.asistente.pausa-entre-textos}") Duration pausa,
+                             @Value("${app.asistente.pausa-reintento}") Duration pausaReintento) {
         this.lector = lector;
         this.vectorizador = vectorizador;
         this.repositorio = repositorio;
         this.habilitado = habilitado;
         this.pausa = pausa;
+        this.pausaReintento = pausaReintento;
     }
 
     /** En otro hilo y con la app ya lista: la carga no demora el arranque ni lo puede hacer fallar. */
@@ -48,13 +53,20 @@ public class CargaDeDocumentos {
         Thread.ofPlatform().daemon().name("carga-documentos").start(this::intentarActualizar);
     }
 
-    /** Lo que se llegó a guardar queda guardado: el próximo arranque sigue desde ahí. */
+    /**
+     * Lo que se llegó a guardar queda guardado, y cada intento sigue desde ahí. El cupo de Google es por minuto:
+     * si se agotó, esperar un poco alcanza. Si no, sigue en el próximo arranque.
+     */
     void intentarActualizar() {
-        try {
-            int cargados = actualizar();
-            log.info("Documentos del asistente al día: {} textos nuevos o cambiados", cargados);
-        } catch (RuntimeException e) {
-            log.warn("No se pudieron cargar todos los documentos del asistente. Se reintenta en el próximo arranque", e);
+        for (int intento = 1; intento <= INTENTOS; intento++) {
+            try {
+                if (intento > 1) esperar(pausaReintento);
+                int cargados = actualizar();
+                log.info("Documentos del asistente al día: {} textos nuevos o cambiados", cargados);
+                return;
+            } catch (RuntimeException e) {
+                log.warn("No se pudieron cargar todos los documentos del asistente (intento {} de {})", intento, INTENTOS, e);
+            }
         }
     }
 
@@ -66,7 +78,7 @@ public class CargaDeDocumentos {
             String huella = huella(fragmento);
             // Al sacarlo del mapa, lo que queda al final son los textos que ya no están en los archivos
             if (huella.equals(sobrantes.remove(Clave.de(fragmento)))) continue;
-            if (cargados > 0) esperar();
+            if (cargados > 0) esperar(pausa);
             repositorio.guardar(fragmento, huella, vectorizador.deFragmento(fragmento));
             cargados++;
         }
@@ -74,9 +86,9 @@ public class CargaDeDocumentos {
         return cargados;
     }
 
-    private void esperar() {
+    private static void esperar(Duration tiempo) {
         try {
-            Thread.sleep(pausa);
+            Thread.sleep(tiempo);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Se interrumpió la carga", e);

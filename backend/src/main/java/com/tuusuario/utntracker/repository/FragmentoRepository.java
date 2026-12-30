@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** SQL directo en vez de JPA: Hibernate no conoce el tipo vector sin sumar otra dependencia. */
@@ -45,6 +46,21 @@ public class FragmentoRepository {
                 .param("url", f.url()).param("texto", f.texto()).param("huella", huella)
                 .param("vector", Arrays.toString(vector))
                 .update();
+    }
+
+    /** Compara el vector con el de cada texto. Con unos 100, revisarlos todos es inmediato. */
+    public List<Fragmento> masCercanos(float[] vector, double distanciaMaxima, int cantidad) {
+        return jdbc.sql("""
+                        SELECT norma, titulo, punto, url, texto FROM (
+                            SELECT *, embedding OPERATOR(extensions.<=>) CAST(:vector AS extensions.vector) AS distancia
+                            FROM documento_fragmento
+                        ) AS comparados
+                        WHERE distancia <= :maxima ORDER BY distancia LIMIT :cantidad
+                        """)
+                .param("vector", Arrays.toString(vector)).param("maxima", distanciaMaxima).param("cantidad", cantidad)
+                .query((fila, i) -> new Fragmento(fila.getString("titulo"), fila.getString("punto"),
+                        fila.getString("norma"), fila.getString("url"), fila.getString("texto")))
+                .list();
     }
 
     public void borrar(Clave clave) {

@@ -26,6 +26,11 @@ public class Vectorizador {
         return vectorizar("title: %s | text: %s".formatted(fragmento.titulo(), fragmento.texto()));
     }
 
+    /** Y este para lo que se busca: así acerca una pregunta al texto que la responde, aunque no se parezcan. */
+    public float[] deConsulta(String consulta) {
+        return vectorizar("task: search result | query: " + consulta);
+    }
+
     private float[] vectorizar(String texto) {
         List<Float> valores = gemini.models
                 .embedContent(MODELO, texto, EmbedContentConfig.builder().outputDimensionality(DIMENSIONES).build())

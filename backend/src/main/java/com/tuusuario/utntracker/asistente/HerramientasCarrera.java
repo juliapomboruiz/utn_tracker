@@ -1,5 +1,6 @@
 package com.tuusuario.utntracker.asistente;
 
+import com.tuusuario.utntracker.documentos.BuscadorDeDocumentos;
 import com.tuusuario.utntracker.domain.enums.Cuatrimestre;
 import com.tuusuario.utntracker.domain.enums.Estado;
 import com.tuusuario.utntracker.dto.MateriaResumenDTO;
@@ -25,10 +26,12 @@ import java.util.List;
 @RequiredArgsConstructor
 public class HerramientasCarrera {
 
-    static final String EMAIL = "email";
+    static final String EMAIL  = "email";
+    static final String TEXTOS = "textos";
 
     private final ConsultaCarreraService consultaCarreraService;
     private final ProgresoService        progresoService;
+    private final BuscadorDeDocumentos   buscador;
 
     @Tool(description = """
             Materias que el alumno puede empezar a cursar, con las correlatividades ya verificadas. \
@@ -73,6 +76,21 @@ public class HerramientasCarrera {
             en curso y regulares, créditos de electivas obtenidos y requeridos, y promedio de notas.""")
     public AvanceParaModelo progreso(ToolContext contexto) {
         return AvanceParaModelo.from(progresoService.getProgreso(email(contexto)));
+    }
+
+    @Tool(description = """
+            Busca en el reglamento de estudios, el plan de estudios y los trámites de la facultad. Usala para \
+            reglas (finales, notas, faltas, promoción, regularidad, equivalencias, mesas especiales, licencias), \
+            contenidos de una materia, títulos, duración y horas de la carrera, y trámites. \
+            No la uses para saber qué puede cursar el alumno ni cómo va: para eso están las otras consultas.""")
+    public ResultadoBusqueda buscarEnDocumentos(
+            @ToolParam(description = """
+                    La pregunta del alumno, completa y sin siglas. No la resumas en palabras sueltas: \
+                    se busca por significado, y una oración completa encuentra mejor el texto.""")
+            String consulta,
+            ToolContext contexto) {
+        var textos = (TextosConsultados) contexto.getContext().get(TEXTOS);
+        return ResultadoBusqueda.de(buscador.buscar(consulta), textos);
     }
 
     private String email(ToolContext contexto) {
