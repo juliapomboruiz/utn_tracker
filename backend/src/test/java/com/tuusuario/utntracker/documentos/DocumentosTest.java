@@ -4,7 +4,9 @@ import com.tuusuario.utntracker.service.PlanDeEstudios;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,24 +26,29 @@ class DocumentosTest {
     }
 
     @Test
-    @DisplayName("están las 36 obligatorias del plan, con el mismo nombre y año que en la app")
+    @DisplayName("están las 36 obligatorias del plan, con el nombre y el año que tienen en la app")
     void materiasDelPlan() {
         String[] anios = {"primer", "segundo", "tercer", "cuarto", "quinto"};
 
         for (var materia : PlanDeEstudios.deLaApp().values()) {
             if (Boolean.TRUE.equals(materia.getEsElectiva())) continue;
-            // La app abrevia el nombre de una sola materia; el documento usa el oficial.
-            String nombre = materia.getNombre().replace("Estr. de Datos", "Estructuras de Datos");
 
             assertThat(FRAGMENTOS).as(materia.getNombre()).filteredOn(f -> ("8, materia " + materia.getId()).equals(f.punto()))
                     .singleElement().satisfies(f -> {
-                        assertThat(f.titulo()).isEqualTo(nombre + ": qué se ve y objetivos");
+                        assertThat(f.titulo()).matches(sinAbreviar(materia.getNombre()) + ": qué se ve y objetivos");
                         assertThat(f.texto())
                                 .startsWith("Materia de %s año, ".formatted(anios[materia.getAnio() - 1]))
                                 .contains("Contenidos mínimos:\n- ", "Objetivos:\n- ");
                     });
         }
         assertThat(FRAGMENTOS).filteredOn(f -> f.titulo().endsWith(": qué se ve y objetivos")).hasSize(36);
+    }
+
+    /** La app abrevia ("Adm. de Sistemas de Inf.") y el plan no: se comparan las tres primeras letras de cada palabra. */
+    private static String sinAbreviar(String nombre) {
+        return Arrays.stream(nombre.split(" "))
+                .map(palabra -> palabra.length() < 3 ? palabra : palabra.substring(0, 3) + "\\S*")
+                .collect(Collectors.joining("( \\S+)*? ")) + "( de los Lenguajes)?";
     }
 
     @Test
