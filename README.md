@@ -110,6 +110,7 @@ sequenceDiagram
 - **Java calcula, el modelo explica.** El modelo no recibe el plan ni decide correlatividades: elige una de las seis consultas de `HerramientasCarrera` (materias disponibles, requisitos de una materia, requisitos de la práctica supervisada, materias por estado, progreso y búsqueda en documentos) y redacta con lo que devuelven. Así la regla sigue en un solo lugar y con tests.
 - **El modelo no sabe quién pregunta.** El usuario sale de la sesión y viaja a las consultas por fuera de la conversación (`ToolContext`): no se le manda el nombre ni el email, y no puede pedir datos de otra persona.
 - **Solo lectura.** Ninguna consulta modifica datos, así que un pedido malintencionado en el chat no puede cambiar nada.
+- **La conversación la guarda el navegador, no el servidor.** Con cada pregunta viajan las tres anteriores con sus respuestas, para que se entienda "¿y para rendirla?". Así no se guardan en la base las preguntas de nadie. El historial podría llegar alterado, pero solo sirve para interpretar la pregunta: los datos se vuelven a consultar siempre. Se borra al cerrar sesión o la pestaña.
 - **Con límite de uso.** El cupo gratuito de Gemini es uno solo para toda la app: cada usuario tiene 20 preguntas por día y hay un tope total de 150. Contar la pregunta y comprobar el límite es una única sentencia SQL, así que varios pedidos a la vez no pueden pasarse.
 - **La respuesta se dibuja como texto.** El frontend solo reconoce párrafos, listas y negritas: si el modelo devolviera HTML, se vería escrito y no se ejecutaría.
 - **Es opcional.** Sin `GEMINI_API_KEY` la app funciona igual y el asistente responde `503`.
@@ -126,7 +127,7 @@ Para preguntas como *"¿cuántas veces puedo desaprobar un final?"*, el modelo p
 
 #### Evaluación
 
-Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [50 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir, lo que no y qué fuente tiene que citar. Algunas no tienen respuesta en los documentos, para comprobar que no inventa. Se corren a mano contra Gemini, porque usan internet y cupo:
+Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [56 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir, lo que no y qué fuente tiene que citar. Algunas no tienen respuesta en los documentos, para comprobar que no inventa, y otras siguen una conversación. Se corren a mano contra Gemini, porque usan internet y cupo:
 
 ```bash
 cd backend && GEMINI_API_KEY=tu_clave mvn test -Dtest=EvaluacionAsistente
