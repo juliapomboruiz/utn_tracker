@@ -9,6 +9,7 @@ import com.tuusuario.utntracker.domain.MateriaEstado;
 import com.tuusuario.utntracker.domain.Usuario;
 import com.tuusuario.utntracker.domain.enums.Estado;
 import com.tuusuario.utntracker.dto.FuenteDTO;
+import com.tuusuario.utntracker.dto.IntercambioDTO;
 import com.tuusuario.utntracker.repository.FragmentoRepository;
 import com.tuusuario.utntracker.repository.MateriaEstadoRepository;
 import com.tuusuario.utntracker.repository.MateriaRepository;
@@ -74,9 +75,10 @@ import static org.mockito.Mockito.when;
 @EnabledIfEnvironmentVariable(named = "GEMINI_API_KEY", matches = ".+")
 class EvaluacionAsistente {
 
-    /** fuente: parte de una fuente que tiene que citar; vacía si no tiene que citar ninguna; null si no se controla. */
+    /** fuente: parte de una fuente que tiene que citar; vacía si no tiene que citar ninguna; null si no se controla.
+     *  anteriores: lo que ya se habló, en las preguntas que siguen una conversación. */
     record Caso(String alumno, String pregunta, String consulta, List<String> debeDecir, List<String> noDebeDecir,
-                String fuente) {}
+                String fuente, List<IntercambioDTO> anteriores) {}
     record Evaluacion(Map<String, Map<Estado, List<Integer>>> alumnos, List<Caso> preguntas) {}
 
     /** El cupo gratuito permite 15 pedidos por minuto y cada pregunta usa dos o tres. */
@@ -128,7 +130,8 @@ class EvaluacionAsistente {
         cargar(estados);
         clearInvocations(herramientas);
 
-        var completa = asistente.responder(EMAIL, caso.pregunta());
+        var completa = asistente.responder(EMAIL, caso.pregunta(),
+                caso.anteriores() == null ? List.of() : caso.anteriores());
         String respuesta = completa.respuesta();
         List<String> fuentes = completa.fuentes().stream().map(FuenteDTO::titulo).toList();
         List<String> consultas = mockingDetails(herramientas).getInvocations().stream()
