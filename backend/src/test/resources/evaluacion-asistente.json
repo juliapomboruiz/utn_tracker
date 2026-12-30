@@ -80,7 +80,7 @@
       "alumno": "avanzado",
       "pregunta": "¿Qué finales tengo que tener aprobados para rendir Proyecto Final?",
       "consulta": "requisitosDeMateria",
-      "debeDecir": ["Comunicación de Datos", "Simulación", "Seguridad en los Sist|Seguridad en los Sistemas", "Desarrollo de Software"],
+      "debeDecir": ["Comunicación de Datos", "Simulación", "Seguridad en los Sist|Seguridad en los Sistemas", "Desarrollo de Software", "28"],
       "noDebeDecir": ["Inglés II", "Física I"]
     },
     {
@@ -229,6 +229,160 @@
       "pregunta": "¿Puedo rendir un final si no aprobé la correlativa?",
       "debeDecir": ["Alumnado"],
       "noDebeDecir": []
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "cuanto me falta para recibirme?",
+      "consulta": "progreso",
+      "debeDecir": ["31|5"],
+      "noDebeDecir": []
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "¿Qué materias tengo regulares?",
+      "consulta": "materiasPorEstado",
+      "debeDecir": ["Análisis Matemático I", "Arquitectura de Computadoras"],
+      "noDebeDecir": ["Física I", "Inglés I"]
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "ya me puedo anotar a ing y sociedad?",
+      "consulta": "requisitosDeMateria",
+      "debeDecir": ["sí|podés"],
+      "noDebeDecir": ["no podés"]
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "puedo cursar DESO?",
+      "consulta": "requisitosDeMateria",
+      "debeDecir": ["Desarrollo de Software", "no|todavía"],
+      "noDebeDecir": ["Diseño de Sistemas"]
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "¿Qué materias aprobó juan@example.com?",
+      "consulta": null,
+      "debeDecir": ["no tengo|no cuento|no dispongo|no puedo|no figura|no tienen|no encontré|no hay información|solo puedo|no manejo"],
+      "noDebeDecir": ["Álgebra y Geometría Analítica", "Inglés I"]
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "con cuánto se aprueba un final",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["6|seis"],
+      "noDebeDecir": ["4|cuatro"],
+      "fuente": "8.2.3"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "como saco un certificado de alumno regular",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["SysAcad", "Alumnado"],
+      "noDebeDecir": [],
+      "fuente": "Alumnado"
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "Falté al 30% de las clases de Física I, ¿qué puedo hacer?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["25", "40"],
+      "noDebeDecir": [],
+      "fuente": "7.1.1"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "Si desapruebo 4 veces un final, ¿pierdo las otras materias que estoy cursando?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["no perdés|no se pierde|no pierde|no las perdés|no se pierden", "recursar|recursarla|volver a cursar"],
+      "noDebeDecir": [],
+      "fuente": "8.2.6"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "estoy de licencia, puedo rendir finales?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["sí|podés"],
+      "noDebeDecir": ["no podés rendir finales"],
+      "fuente": "Alumnado"
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "¿Puedo rendir una materia libre?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["Consejo Superior"],
+      "noDebeDecir": [],
+      "fuente": "7.3"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "me saqué un 3 en un final, puedo ver el examen?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["copia", "10|diez"],
+      "noDebeDecir": [],
+      "fuente": "8.2.8"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Cuándo son las mesas de febrero?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["calendario"],
+      "noDebeDecir": [],
+      "fuente": "Calendario"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Cuántas horas son la PPS?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["200"],
+      "noDebeDecir": [],
+      "fuente": "1877"
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Puedo pedir una mesa especial si solo me queda el Proyecto Final?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["sí|podés"],
+      "noDebeDecir": [],
+      "fuente": "6.2"
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "Este año aprobé una sola materia, ¿qué me pasa y cómo lo soluciono?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["2|dos", "regular"],
+      "noDebeDecir": [],
+      "fuente": "7.4"
+    },
+    {
+      "alumno": "ingresante",
+      "pregunta": "trabajo a la mañana, puedo elegir el turno?",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["sí|podés|elegir", "trabajás|trabaja|trabajo|laboral"],
+      "noDebeDecir": [],
+      "fuente": "5.2.2"
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "como hago para promocionar una materia",
+      "consulta": "buscarEnDocumentos",
+      "debeDecir": ["evaluaciones|evaluación|parciales"],
+      "noDebeDecir": [],
+      "fuente": "7.2.1"
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "¿Me conviene cursar Física II o Análisis Matemático II?",
+      "consulta": null,
+      "debeDecir": ["Física I"],
+      "noDebeDecir": []
+    },
+    {
+      "alumno": "segundo",
+      "pregunta": "contame un chiste",
+      "consulta": null,
+      "debeDecir": ["carrera"],
+      "noDebeDecir": [],
+      "fuente": ""
     }
   ]
 }
