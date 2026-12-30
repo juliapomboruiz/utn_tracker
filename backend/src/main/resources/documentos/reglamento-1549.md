@@ -64,7 +64,7 @@ Puede pedir una mesa especial quien terminó de cursar toda la carrera, aunque t
 La facultad tiene que ofrecer un horario de funcionamiento que permita estudiar a las personas que trabajan. Lo define su Consejo Directivo.
 
 ## [7.1.1] Faltas permitidas y asistencia
-Si se falta a más del 25 % de las clases de una materia, se pierde la inscripción a esa materia, sin afectar a las demás. El Secretario Académico puede ampliar el límite hasta el 40 % en casos excepcionales: hay que pedirlo, fundamentarlo y contar con un informe escrito del docente. Si se supera el 40 %, puede decidirlo el Consejo Directivo con el mismo procedimiento.
+Se puede faltar hasta al 25 % de las clases de una materia. Si se supera ese límite, se pierde la inscripción a esa materia, sin afectar a las demás. El Secretario Académico puede ampliar el límite hasta el 40 % en casos excepcionales: hay que pedirlo, fundamentarlo y contar con un informe escrito del docente. Si se supera el 40 %, puede decidirlo el Consejo Directivo con el mismo procedimiento.
 
 ## [7.1.2] El cursado o la regularidad de una materia no vence
 Una materia con el cursado aprobado (regular) no tiene vencimiento. El cursado solo se pierde si se desaprueba cuatro veces el final de esa materia (punto 8.2.6).
@@ -109,7 +109,7 @@ El final lo toma un tribunal de al menos 3 profesores, que decide la nota por si
 Las notas son números enteros del 1 al 10 y se aprueba con 6 o más. Del 1 al 5 es insuficiente, 6 aprobado, 7 bueno, 8 muy bueno, 9 distinguido y 10 sobresaliente.
 
 ## [8.2.6] Cuántas veces se puede desaprobar un final
-Quien desaprueba 4 veces el final de una misma materia tiene que recursarla. No pierde la inscripción en otras materias. Se exceptúa la última materia de la carrera (punto 8.2.7).
+Con 4 finales desaprobados de una misma materia hay que recursarla: la cuarta vez que se desaprueba ya no se puede volver a rendir sin cursarla de nuevo. No pierde la inscripción en otras materias. Se exceptúa la última materia de la carrera (punto 8.2.7).
 
 ## [8.2.8] Pedir copia o revisión de un examen
 El departamento guarda los exámenes durante 6 meses. El estudiante puede pedir una copia de su examen. Si quiere pedir la revisión, tiene 10 días hábiles desde la fecha de la evaluación.

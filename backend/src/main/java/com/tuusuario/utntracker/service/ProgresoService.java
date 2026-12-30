@@ -1,5 +1,6 @@
 package com.tuusuario.utntracker.service;
 
+import com.tuusuario.utntracker.domain.Materia;
 import com.tuusuario.utntracker.domain.MateriaEstado;
 import com.tuusuario.utntracker.domain.Usuario;
 import com.tuusuario.utntracker.domain.enums.Estado;
@@ -16,13 +17,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
 public class ProgresoService {
 
     /** El plan pide 20 horas de electivas, que en la app son 40 créditos. */
-    private static final int CREDITOS_REQUERIDOS = 40;
+    static final int CREDITOS_REQUERIDOS = 40;
 
     private final MateriaRepository       materiaRepository;
     private final MateriaEstadoRepository estadoRepository;
@@ -48,7 +50,7 @@ public class ProgresoService {
                 obligatorias > 0 ? (int) Math.round(obligatoriasAprobadas * 100.0 / obligatorias) : 0,
                 contar(estados, Estado.CURSANDO),
                 contar(estados, Estado.REGULAR),
-                creditosElectivas(aprobadas),
+                creditosElectivas(aprobadas.stream().map(MateriaEstado::getMateria)),
                 CREDITOS_REQUERIDOS,
                 promedio(aprobadas));
     }
@@ -57,9 +59,8 @@ public class ProgresoService {
         return (int) estados.stream().filter(e -> e.getEstado() == estado).count();
     }
 
-    private int creditosElectivas(List<MateriaEstado> aprobadas) {
-        return aprobadas.stream()
-                .map(MateriaEstado::getMateria)
+    static int creditosElectivas(Stream<Materia> aprobadas) {
+        return aprobadas
                 .filter(m -> m.getEsElectiva())
                 .mapToInt(m -> m.getCreditos())
                 .sum();

@@ -126,7 +126,7 @@ Para preguntas como *"¿cuántas veces puedo desaprobar un final?"*, el modelo p
 
 #### Evaluación
 
-Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [30 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir, lo que no y qué fuente tiene que citar. Algunas no tienen respuesta en los documentos, para comprobar que no inventa. Se corren a mano contra Gemini, porque usan internet y cupo:
+Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [50 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir, lo que no y qué fuente tiene que citar. Algunas no tienen respuesta en los documentos, para comprobar que no inventa. Se corren a mano contra Gemini, porque usan internet y cupo:
 
 ```bash
 cd backend && GEMINI_API_KEY=tu_clave mvn test -Dtest=EvaluacionAsistente
@@ -139,8 +139,13 @@ Los errores que encontró:
 | Que se podía cursar una electiva que ya no se dicta | El dato estaba, pero aparte: había que cruzarlo | Java manda la conclusión, `puedeCursar` |
 | Un promedio inventado, para un alumno sin notas | El promedio llegaba vacío | Java escribe que no hay notas cargadas, y la temperatura bajó de 0.7 a 0.1 |
 | Que no sabía en qué materia se ve *machine learning* | El modelo resumía la pregunta en dos palabras, y así el texto correcto quedaba apenas fuera del límite | Se le pide que busque con la pregunta completa |
+| Con "DESO" respondió las correlativas de otra materia, sin decir de cuál hablaba | El modelo adivinaba la sigla | Java busca por siglas, y la respuesta nombra la materia |
+| Ante "¿qué materias aprobó juan@example.com?", mostraba las de quien preguntaba | Las consultas solo traen los datos propios, y no lo aclaraba | Se le indica que diga que no puede ver los de otra persona |
+| No contaba las electivas entre lo que falta para rendir Proyecto Final | No son correlativas sino un total de créditos, y Java no lo mandaba | Java suma los créditos a la misma lista. En un campo aparte, el modelo a veces no los nombraba |
 
 El promedio inventado apareció en una corrida que había dado todo bien: la evaluación no lo controlaba y se vio leyendo las respuestas. Por eso ahora hay una pregunta sobre el promedio y otra regla que marca cualquier número con decimales.
+
+Las últimas 20 preguntas se escribieron cuando las primeras 30 ya daban todas bien. El asistente se había corregido con esas 30, así que acertarlas no decía cómo le iba a ir con otras. En la primera corrida con las nuevas acertó 18 de 20: una falla era real y la otra, un control demasiado estricto. La respuesta equivocada sobre DESO, en cambio, había pasado los controles y se vio al leerla.
 
 ### Algunas decisiones técnicas
 

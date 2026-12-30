@@ -51,7 +51,7 @@ public class HerramientasCarrera {
             Si materia es null, el nombre era ambiguo o no existe: \
             elegí uno de coincidencias y volvé a consultar, o preguntale al alumno a cuál se refiere.""")
     public RequisitosMateriaDTO requisitosDeMateria(
-            @ToolParam(description = "Nombre completo de la materia, sin siglas. Ejemplo: Análisis Matemático II")
+            @ToolParam(description = "La materia, tal como la nombró el alumno. Si usó una sigla, pasá la sigla sin interpretarla")
             String nombre,
             ToolContext contexto) {
         return consultaCarreraService.requisitos(email(contexto), nombre);
