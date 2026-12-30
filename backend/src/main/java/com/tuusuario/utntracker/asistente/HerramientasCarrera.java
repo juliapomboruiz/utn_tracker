@@ -46,7 +46,8 @@ public class HerramientasCarrera {
     }
 
     @Tool(description = """
-            Estado de una materia y qué correlativas le faltan al alumno para cursarla y para aprobarla. \
+            Estado de una materia, cuántas horas suma si es electiva, y qué correlativas le faltan al alumno \
+            para cursarla y para aprobarla. \
             puedeCursar es la respuesta definitiva a si puede empezar a cursarla. Si es false y no le faltan \
             correlativas, el motivo está en materia: ya no se dicta, o el alumno ya la cursa, regularizó o aprobó. \
             Si materia es null, el nombre era ambiguo o no existe: \
@@ -74,7 +75,7 @@ public class HerramientasCarrera {
 
     @Tool(description = """
             Avance del alumno: obligatorias aprobadas y totales, porcentaje de la carrera, cantidad de materias \
-            en curso y regulares, créditos de electivas obtenidos y requeridos, y promedio de notas.""")
+            en curso y regulares, horas de electivas aprobadas y requeridas, y promedio de notas.""")
     public AvanceParaModelo progreso(ToolContext contexto) {
         return AvanceParaModelo.from(progresoService.getProgreso(email(contexto)));
     }
@@ -83,7 +84,7 @@ public class HerramientasCarrera {
             Busca en el reglamento de estudios, el plan de estudios y los trámites de la facultad. Usala para \
             reglas (finales, notas, faltas, promoción, regularidad, equivalencias, mesas especiales, licencias), \
             contenidos de una materia, títulos, duración y horas de la carrera, y trámites. \
-            No la uses para saber qué puede cursar el alumno ni cómo va: para eso están las otras consultas.""")
+            No la uses para saber qué puede cursar el alumno, cómo va ni cuántas horas suma una electiva: para eso están las otras consultas.""")
     public ResultadoBusqueda buscarEnDocumentos(
             @ToolParam(description = """
                     La pregunta del alumno, completa y sin siglas. Si sigue un tema anterior, agregá ese tema. No la resumas en palabras sueltas: \

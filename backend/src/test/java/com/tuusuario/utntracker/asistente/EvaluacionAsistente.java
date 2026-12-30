@@ -68,6 +68,7 @@ import static org.mockito.Mockito.when;
  * No corre con los demás tests (su nombre no termina en Test): usa internet y gasta cupo. Se corre a mano:
  *   GEMINI_API_KEY=... mvn test -Dtest=EvaluacionAsistente
  * Para repetir una sola, se agrega -Dpregunta=Aplicada (una palabra sin tildes) y -Dveces=5.
+ * Para elegir varias: -Dpregunta="electivas|vengo".
  * Con -Ddesde=30 saltea las primeras 30.
  * Con -Dconsulta=buscarEnDocumentos corre solo las que usan esa consulta, y las que no esperan ninguna.
  * El modelo no responde siempre igual, así que una sola corrida puede no mostrar un error.
@@ -124,7 +125,8 @@ class EvaluacionAsistente {
                 new ClassPathResource("evaluacion-asistente.json").getInputStream(), Evaluacion.class);
         String filtro = System.getProperty("pregunta", "");
         String consulta = System.getProperty("consulta");
-        return evaluacion.preguntas().stream().skip(Integer.getInteger("desde", 0)).filter(caso -> caso.pregunta().contains(filtro))
+        return evaluacion.preguntas().stream().skip(Integer.getInteger("desde", 0))
+                .filter(caso -> Arrays.stream(filtro.split("\\|")).anyMatch(caso.pregunta()::contains))
                 .filter(caso -> consulta == null || caso.consulta() == null || caso.consulta().equals(consulta))
                 .flatMap(caso -> Collections.nCopies(Integer.getInteger("veces", 1), caso).stream()).map(caso -> DynamicTest.dynamicTest(
                 caso.alumno() + ": " + caso.pregunta(),

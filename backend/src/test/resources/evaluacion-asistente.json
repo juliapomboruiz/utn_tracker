@@ -80,7 +80,7 @@
       "alumno": "avanzado",
       "pregunta": "¿Qué finales tengo que tener aprobados para rendir Proyecto Final?",
       "consulta": "requisitosDeMateria",
-      "debeDecir": ["Comunicación de Datos", "Simulación", "Seguridad en los Sist|Seguridad en los Sistemas", "Desarrollo de Software", "28"],
+      "debeDecir": ["Comunicación de Datos", "Simulación", "Seguridad en los Sist|Seguridad en los Sistemas", "Desarrollo de Software", "14"],
       "noDebeDecir": ["Inglés II", "Física I"]
     },
     {
@@ -99,9 +99,23 @@
     },
     {
       "alumno": "avanzado",
+      "pregunta": "¿Cuántas horas de electivas me faltan?",
+      "consulta": "progreso",
+      "debeDecir": ["14"],
+      "noDebeDecir": ["créditos"]
+    },
+    {
+      "alumno": "avanzado",
       "pregunta": "¿Cuántos créditos de electivas me faltan?",
       "consulta": "progreso",
-      "debeDecir": ["28"],
+      "debeDecir": ["14 horas"],
+      "noDebeDecir": ["14 créditos"]
+    },
+    {
+      "alumno": "avanzado",
+      "pregunta": "¿Cuántas horas suma Métodos Ágiles?",
+      "consulta": "requisitosDeMateria",
+      "debeDecir": ["2|dos"],
       "noDebeDecir": []
     },
     {
@@ -397,7 +411,7 @@
       "anteriores": [{"pregunta": "¿Qué me falta para cursar Proyecto Final?", "respuesta": "Te falta aprobar Desarrollo de Software y cursar Ing. y Calidad de Software, Redes de Datos y Adm. de Sistemas de Inf."}],
       "pregunta": "¿y para rendirlo?",
       "consulta": "requisitosDeMateria",
-      "debeDecir": ["Simulación", "Legislación", "28"],
+      "debeDecir": ["Simulación", "Legislación", "14"],
       "noDebeDecir": []
     },
     {

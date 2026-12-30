@@ -139,20 +139,30 @@ class ConsultaCarreraServiceTest {
     }
 
     @Test
-    @DisplayName("para rendir Proyecto Final también cuentan los créditos de electivas que faltan")
-    void creditosParaProyectoFinal() {
+    @DisplayName("para rendir Proyecto Final también cuentan las horas de electivas que faltan")
+    void horasParaProyectoFinal() {
         var proyectoFinal = materia(ConsultaCarreraService.PROYECTO_FINAL, "Proyecto Final", 0);
-        var electiva = electiva(101, 12);
-        var otra     = electiva(102, 28);
+        var electiva = electiva(101, 6);
+        var otra     = electiva(102, 14);
         when(materiaRepository.findAllWithCorrelativas()).thenReturn(List.of(alfa, electiva, otra, proyectoFinal));
 
         conEstados(Map.of(electiva, APROBADA, otra, REGULAR));   // la regular todavía no suma
         assertThat(service.requisitos(EMAIL, "proyecto final").faltaParaAprobar()).extracting(Faltante::nombre)
-                .containsExactly("28 créditos de materias electivas");
+                .containsExactly("14 horas de materias electivas");
         assertThat(service.requisitos(EMAIL, "alfa").faltaParaAprobar()).isEmpty();
 
         conEstados(Map.of(electiva, APROBADA, otra, APROBADA));
         assertThat(service.requisitos(EMAIL, "proyecto final").faltaParaAprobar()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("las horas se informan solo en las electivas")
+    void horasSoloEnElectivas() {
+        when(materiaRepository.findAllWithCorrelativas()).thenReturn(List.of(alfa, electiva(101, 3)));
+        conEstados(Map.of());
+
+        assertThat(service.materiasEnEstado(EMAIL, PENDIENTE)).extracting(MateriaResumenDTO::horasDeElectiva)
+                .containsExactly(null, 3);
     }
 
     @Test
@@ -179,10 +189,10 @@ class ConsultaCarreraServiceTest {
         return materias.stream().map(MateriaResumenDTO::nombre).toList();
     }
 
-    private static Materia electiva(int id, int creditos) {
+    private static Materia electiva(int id, int horas) {
         var m = materia(id, "Electiva " + id, 1);
         m.setEsElectiva(true);
-        m.setCreditos(creditos);
+        m.setCreditos(horas * 2);
         return m;
     }
 

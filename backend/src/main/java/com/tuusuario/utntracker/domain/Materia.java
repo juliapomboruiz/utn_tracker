@@ -37,12 +37,13 @@ public class Materia {
     @Column(name = "es_electiva", nullable = false)
     private Boolean esElectiva = false;
 
+    /** Solo para electivas, y solo en la base: el doble de sus horas. El resto de la app usa {@link #getHoras()}. */
     @Column(nullable = false)
     private Integer creditos = 0;
 
     /**
      * false = electiva que la facultad dejó de dictar. No se borra porque a quien la hizo
-     * le siguen contando los créditos. El default permite agregar la columna a una tabla con datos.
+     * le siguen contando las horas. El default permite agregar la columna a una tabla con datos.
      */
     @Column(name = "se_dicta", nullable = false, columnDefinition = "boolean default true")
     private Boolean seDicta = true;
@@ -91,4 +92,9 @@ public class Materia {
     // porque materia_estado tiene UNA FILA POR USUARIO por materia.
     // El estado del usuario autenticado ahora se carga en MateriaService
     // con estadoRepository.findByUsuario(usuario) y se inyecta en MateriaDTO.from(m, estado).
+
+    /** Horas semanales de una electiva, como las publica la facultad. */
+    public int getHoras() {
+        return creditos / 2;
+    }
 }

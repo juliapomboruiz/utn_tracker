@@ -79,17 +79,17 @@ public class ConsultaCarreraService {
 
     /**
      * Proyecto Final se rinde con todo lo demás aprobado (Ordenanza 1878, Anexo I), también las electivas.
-     * No son correlativas porque se eligen: lo que se pide es un total de créditos. Van en la misma lista
+     * No son correlativas porque se eligen: lo que se pide es un total de horas. Van en la misma lista
      * que las materias porque, en un campo aparte, el modelo a veces no los nombraba.
      */
     private List<Faltante> faltaParaAprobar(Materia materia, List<Materia> materias, Map<Integer, Estado> estados) {
         List<Faltante> correlativas = correlatividadService.calcularFaltantes(materia, Estado.APROBADA, estados);
         if (materia.getId() != PROYECTO_FINAL) return correlativas;
 
-        int faltan = ProgresoService.CREDITOS_REQUERIDOS - ProgresoService.creditosElectivas(
+        int faltan = ProgresoService.HORAS_REQUERIDAS - ProgresoService.horasElectivas(
                 materias.stream().filter(m -> estados.get(m.getId()) == Estado.APROBADA));
         if (faltan <= 0) return correlativas;
-        var electivas = new Faltante(null, "%d créditos de materias electivas".formatted(faltan),
+        var electivas = new Faltante(null, "%d horas de materias electivas".formatted(faltan),
                 Faltante.Requisito.APROBADA, Estado.PENDIENTE);
         return Stream.concat(correlativas.stream(), Stream.of(electivas)).toList();
     }

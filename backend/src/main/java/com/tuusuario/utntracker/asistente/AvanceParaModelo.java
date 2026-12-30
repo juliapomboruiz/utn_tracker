@@ -8,14 +8,14 @@ import com.tuusuario.utntracker.dto.ProgresoDTO;
  */
 public record AvanceParaModelo(int obligatoriasAprobadas, int obligatoriasTotales, int porcentajeDeLaCarrera,
                         int materiasEnCurso, int materiasRegulares,
-                        int creditosDeElectivasObtenidos, int creditosDeElectivasRequeridos,
+                        int horasDeElectivasAprobadas, int horasDeElectivasRequeridas,
                         String promedioDeNotas) {
 
     static final String SIN_NOTAS = "todavía no se puede calcular, porque no hay notas cargadas";
 
     static AvanceParaModelo from(ProgresoDTO p) {
         return new AvanceParaModelo(p.obligatoriasAprobadas(), p.obligatorias(), p.porcentaje(),
-                p.cursando(), p.regulares(), p.creditosElectivas(), p.creditosRequeridos(),
+                p.cursando(), p.regulares(), p.horasElectivas(), p.horasRequeridas(),
                 p.promedio() == null ? SIN_NOTAS : p.promedio().toPlainString());
     }
 }
