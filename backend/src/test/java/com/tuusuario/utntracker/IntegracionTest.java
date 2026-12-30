@@ -157,6 +157,28 @@ class IntegracionTest {
         assertThat(fragmentos.huellas()).isEmpty();
     }
 
+    @Test
+    @DisplayName("la búsqueda devuelve los textos cercanos, en orden, y descarta los que no se parecen")
+    void busquedaPorSignificado() {
+        fragmentos.guardar(new Fragmento("Lejano", "3", "Ord. 2", "https://a", "c"), "h", vector(0, 1));
+        fragmentos.guardar(new Fragmento("Cercano", null, "Ord. 2", "https://a", "b"), "h", vector(0.9f, 0.4f));
+        fragmentos.guardar(new Fragmento("Igual", "1", "Ord. 2", "https://a", "a"), "h", vector(1, 0));
+
+        assertThat(fragmentos.masCercanos(vector(1, 0), 0.32, 4)).containsExactly(
+                new Fragmento("Igual", "1", "Ord. 2", "https://a", "a"),
+                new Fragmento("Cercano", null, "Ord. 2", "https://a", "b"));
+        assertThat(fragmentos.masCercanos(vector(1, 0), 0.32, 1)).hasSize(1);
+
+        fragmentos.huellas().keySet().forEach(fragmentos::borrar);
+    }
+
+    private static float[] vector(float x, float y) {
+        float[] vector = new float[768];
+        vector[0] = x;
+        vector[1] = y;
+        return vector;
+    }
+
     private ResultActions cambiarEstado(String token, int materia, String estado) throws Exception {
         return mockMvc.perform(put("/api/materias/{id}/estado", materia)
                 .header("Authorization", "Bearer " + token)

@@ -1,7 +1,10 @@
 package com.tuusuario.utntracker.asistente;
 
+import com.tuusuario.utntracker.documentos.BuscadorDeDocumentos;
+import com.tuusuario.utntracker.documentos.Fragmento;
 import com.tuusuario.utntracker.domain.enums.Cuatrimestre;
 import com.tuusuario.utntracker.domain.enums.Estado;
+import com.tuusuario.utntracker.dto.FuenteDTO;
 import com.tuusuario.utntracker.dto.MateriaResumenDTO;
 import com.tuusuario.utntracker.dto.MateriasDisponiblesDTO;
 import com.tuusuario.utntracker.dto.RespuestaAsistenteDTO;
@@ -45,6 +48,7 @@ class AsistenteServiceTest {
     @Mock ConsultaCarreraService consultas;
     @Mock ProgresoService        progreso;
     @Mock LimiteDeUso            limite;
+    @Mock BuscadorDeDocumentos   buscador;
 
     @BeforeEach
     void opciones() {
@@ -65,7 +69,7 @@ class AsistenteServiceTest {
 
         var respuesta = asistente(true).responder(EMAIL, "¿Qué puedo cursar?");
 
-        assertThat(respuesta).isEqualTo(new RespuestaAsistenteDTO("Podés cursar Física II.", 19));
+        assertThat(respuesta).isEqualTo(new RespuestaAsistenteDTO("Podés cursar Física II.", List.of(), 19));
         var resultado = (ToolResponseMessage) promptsEnviados(2).getLast().getInstructions().getLast();
         assertThat(resultado.getResponses().getFirst().responseData()).contains("Física II", "PENDIENTE");
     }
@@ -82,9 +86,44 @@ class AsistenteServiceTest {
         assertThat(promptsEnviados(2)).allSatisfy(prompt -> {
             assertThat(prompt.getInstructions().toString()).doesNotContain(EMAIL);
             var herramientas = ((ToolCallingChatOptions) prompt.getOptions()).getToolCallbacks();
-            assertThat(herramientas).hasSize(5).allSatisfy(h ->
+            assertThat(herramientas).hasSize(6).allSatisfy(h ->
                     assertThat(h.getToolDefinition().inputSchema()).doesNotContainIgnoringCase("email", "contexto"));
         });
+    }
+
+    @Test
+    @DisplayName("la fuente la arma Java con el texto que usó el modelo, y el alumno no ve la marca")
+    void fuentes() {
+        when(buscador.buscar("faltas permitidas")).thenReturn(List.of(
+                new Fragmento("Notas", "8.2.3", "Ord. 1549", "https://a", "Se aprueba con 6."),
+                new Fragmento("Faltas", "7.1.1", "Ord. 1549", "https://a", "Hasta el 25 %.")));
+        when(modelo.call(any(Prompt.class))).thenReturn(
+                pideConsulta("buscarEnDocumentos", "{\"consulta\":\"faltas permitidas\"}"),
+                responde("Podés faltar hasta el 25 %.\n\nTEXTOS USADOS: 2"));
+
+        var respuesta = asistente(true).responder(EMAIL, "¿Cuánto puedo faltar?");
+
+        assertThat(respuesta.respuesta()).isEqualTo("Podés faltar hasta el 25 %.");
+        assertThat(respuesta.fuentes()).containsExactly(new FuenteDTO("Ord. 1549, punto 7.1.1", "https://a"));
+        var resultado = (ToolResponseMessage) promptsEnviados(2).getLast().getInstructions().getLast();
+        assertThat(resultado.getResponses().getFirst().responseData())
+                .contains("Hasta el 25 %.", "\"numero\":2").doesNotContain("https://a");
+    }
+
+    @Test
+    @DisplayName("si ningún documento habla del tema, se lo dice al modelo y no hay fuentes")
+    void sinTextos() {
+        when(buscador.buscar(any())).thenReturn(List.of());
+        when(modelo.call(any(Prompt.class))).thenReturn(
+                pideConsulta("buscarEnDocumentos", "{\"consulta\":\"comedor\"}"),
+                responde("No tengo esa información.\nTEXTOS USADOS: 1"));
+
+        var respuesta = asistente(true).responder(EMAIL, "¿Cuánto sale el comedor?");
+
+        assertThat(respuesta.respuesta()).isEqualTo("No tengo esa información.");
+        assertThat(respuesta.fuentes()).isEmpty();
+        var resultado = (ToolResponseMessage) promptsEnviados(2).getLast().getInstructions().getLast();
+        assertThat(resultado.getResponses().getFirst().responseData()).contains("no tienen información");
     }
 
     @Test
@@ -132,7 +171,7 @@ class AsistenteServiceTest {
     }
 
     private AsistenteService asistente(boolean habilitado) {
-        return new AsistenteService(ChatClient.builder(modelo), new HerramientasCarrera(consultas, progreso), limite,
+        return new AsistenteService(ChatClient.builder(modelo), new HerramientasCarrera(consultas, progreso, buscador), limite,
                 new ClassPathResource("prompts/asistente.st"), habilitado, DICIEMBRE);
     }
 

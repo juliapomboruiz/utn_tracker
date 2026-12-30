@@ -45,6 +45,7 @@ public class AsistenteService {
         int restantes = limite.registrarPregunta(email);
 
         LocalDate hoy = LocalDate.now(reloj);
+        var textos = new TextosConsultados();
         String respuesta;
         try {
             respuesta = chatClient.prompt()
@@ -54,13 +55,15 @@ public class AsistenteService {
                             "anio", Cuatrimestre.anioDelProximo(hoy))))
                     .user(pregunta)
                     .tools(herramientas)
-                    .toolContext(Map.of(HerramientasCarrera.EMAIL, email))
+                    .toolContext(Map.of(HerramientasCarrera.EMAIL, email, HerramientasCarrera.TEXTOS, textos))
                     .call()
                     .content();
         } catch (RuntimeException e) {
             throw new AsistenteNoDisponibleException(e);
         }
-        if (respuesta == null || respuesta.isBlank()) throw new AsistenteNoDisponibleException(null);
-        return new RespuestaAsistenteDTO(respuesta, restantes);
+        if (respuesta == null) throw new AsistenteNoDisponibleException(null);
+        String limpia = TextosConsultados.sinMarca(respuesta);
+        if (limpia.isEmpty()) throw new AsistenteNoDisponibleException(null);
+        return new RespuestaAsistenteDTO(limpia, textos.fuentes(respuesta), restantes);
     }
 }
