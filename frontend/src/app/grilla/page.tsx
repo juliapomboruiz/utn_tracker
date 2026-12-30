@@ -2,41 +2,35 @@
 
 import { useState } from 'react';
 import { useMaterias } from '@/hooks/useMaterias';
-import StatsPanel from '@/components/StatsPanel/StatsPanel';
-import GrillaCarrera from '@/components/GrillaCarrera/GrillaCarrera';
+import Aviso from '@/components/Aviso/Aviso';
+import Cabecera from '@/components/Cabecera/Cabecera';
+import Cifras from '@/components/Cifras/Cifras';
 import EditarEstadoModal from '@/components/EditarEstadoModal/EditarEstadoModal';
-import NavTabs from '@/components/NavTabs/NavTabs';
+import GrillaCarrera from '@/components/GrillaCarrera/GrillaCarrera';
 import { Materia } from '@/types';
 
 export default function GrillaPage() {
-  const { materias, loading, error, getEstadoVisual, updateEstado } = useMaterias();
-  const [selected, setSelected] = useState<Materia | null>(null);
-
-  if (loading) return <div style={{ padding: 40, color: '#4a5f75' }}>Cargando materias...</div>;
-  if (error)   return <div style={{ padding: 40, color: '#f87171' }}>Error: {error}</div>;
+  const { materias, loading, error, getEstadoVisual, updateEstado, refetch } = useMaterias();
+  const [editando, setEditando] = useState<Materia | null>(null);
 
   return (
     <>
-      <StatsPanel materias={materias} />
-      <NavTabs active="grilla" />
-
-      <div style={{ maxWidth: 1160, margin: '0 auto', padding: '0 24px 48px' }}>
-        <GrillaCarrera
-          materias={materias}
-          getEstadoVisual={getEstadoVisual}
-          onClickMateria={setSelected}
-        />
-      </div>
-
-      {selected && (
+      <Cabecera activa="grilla" />
+      {loading || error ? <Aviso error={error} onReintentar={refetch} /> : (
+        <>
+          <Cifras materias={materias} />
+          <GrillaCarrera materias={materias} getEstadoVisual={getEstadoVisual} onClickMateria={setEditando} />
+        </>
+      )}
+      {editando && (
         <EditarEstadoModal
-          materia={selected}
+          materia={editando}
           materias={materias}
-          onSave={async (payload) => {
-            await updateEstado(selected.id, payload);
-            setSelected(null);
+          onSave={async payload => {
+            await updateEstado(editando.id, payload);
+            setEditando(null);
           }}
-          onClose={() => setSelected(null)}
+          onClose={() => setEditando(null)}
         />
       )}
     </>

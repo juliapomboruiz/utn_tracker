@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
 import { API_BASE } from '@/lib/api';
-import AuthBrand from '@/components/AuthBrand/AuthBrand';
+import Acceso, { AvisoDemora, Campo, ErrorAcceso } from '@/components/Acceso/Acceso';
 
 
 export default function RegisterPage() {
@@ -38,61 +38,16 @@ export default function RegisterPage() {
   };
 
   return (
-    <div style={{ 
-      minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: '#030712', backgroundImage: 'radial-gradient(circle at 50% -20%, #064e3b30 0%, #030712 100%)'
-    }}>
-      <div style={{
-        width: '100%', maxWidth: 400, padding: 40, background: '#0a1120',
-        borderRadius: 16, border: '1px solid #1e293b', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)'
-      }}>
-        <AuthBrand subtitle="Creá tu cuenta y empezá a registrar tu avance. Las materias del Plan 2023 ya vienen cargadas." />
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {error && (
-            <div style={{ padding: 12, borderRadius: 8, background: '#7f1d1d30', border: '1px solid #ef4444', color: '#f87171', fontSize: 13, textAlign: 'center' }}>
-              {error}
-            </div>
-          )}
-          <div>
-            <label style={{ display: 'block', color: '#94a3b8', fontSize: 12, fontWeight: 600, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              Nombre
-            </label>
-            <input type="text" value={nombre} onChange={e => setNombre(e.target.value)} required
-              style={{ width: '100%', padding: '12px 16px', borderRadius: 8, background: '#030712', border: '1px solid #1e293b', color: '#fff', outline: 'none' }} />
-          </div>
-          <div>
-            <label style={{ display: 'block', color: '#94a3b8', fontSize: 12, fontWeight: 600, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              Email
-            </label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required
-              style={{ width: '100%', padding: '12px 16px', borderRadius: 8, background: '#030712', border: '1px solid #1e293b', color: '#fff', outline: 'none' }} />
-          </div>
-          <div>
-            <label style={{ display: 'block', color: '#94a3b8', fontSize: 12, fontWeight: 600, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              Contraseña
-            </label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required
-              style={{ width: '100%', padding: '12px 16px', borderRadius: 8, background: '#030712', border: '1px solid #1e293b', color: '#fff', outline: 'none' }} />
-          </div>
-          <button type="submit" disabled={loading} style={{
-            marginTop: 10, padding: '14px', borderRadius: 8, border: 'none', color: '#fff', fontWeight: 700,
-            background: 'linear-gradient(135deg, #15803d 0%, #16a34a 100%)',
-            cursor: loading ? 'wait' : 'pointer', opacity: loading ? 0.7 : 1
-          }}>
-            {loading ? 'Creando cuenta...' : 'Crear cuenta'}
-          </button>
-          {loading && (
-            <p style={{ color: '#64748b', fontSize: 12, textAlign: 'center', margin: 0 }}>
-              Si el servidor estaba inactivo, la primera vez puede tardar hasta un minuto.
-            </p>
-          )}
-        </form>
-
-        <p style={{ marginTop: 32, textAlign: 'center', color: '#64748b', fontSize: 14 }}>
-          ¿Ya tenés cuenta? <Link href="/login" style={{ color: '#4ade80', textDecoration: 'none', fontWeight: 600 }}>Iniciá sesión</Link>
-        </p>
-      </div>
-    </div>
+    <Acceso titulo="Creá tu cuenta">
+      <form onSubmit={handleSubmit}>
+        <ErrorAcceso mensaje={error} />
+        <Campo nombre="Nombre" tipo="text" completar="name" valor={nombre} onCambio={setNombre} />
+        <Campo nombre="Email" tipo="email" completar="email" valor={email} onCambio={setEmail} />
+        <Campo nombre="Contraseña" tipo="password" completar="new-password" valor={password} onCambio={setPassword} />
+        <button type="submit" className="boton" disabled={loading}>{loading ? 'Creando la cuenta…' : 'Crear cuenta'}</button>
+        {loading && <AvisoDemora />}
+      </form>
+      <p>¿Ya tenés cuenta? <Link href="/login">Iniciá sesión</Link></p>
+    </Acceso>
   );
 }

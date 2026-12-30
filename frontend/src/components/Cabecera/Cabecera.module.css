@@ -1,0 +1,22 @@
+.cabecera { color: #fff; background: var(--azul); }
+.interior { display: flex; align-items: center; gap: 28px; max-width: var(--ancho); min-height: 64px; margin: 0 auto; padding: 0 32px; }
+.marca { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.menu { display: flex; flex: 1; gap: 24px; }
+.menu a { padding: 20px 0 16px; font-weight: 500; color: inherit; text-decoration: none; border-bottom: 4px solid transparent; }
+.menu a:hover { border-color: #ffffff80; }
+.menu a[aria-current] { font-weight: 700; border-color: var(--amarillo); }
+.usuario { overflow: hidden; max-width: 200px; font-size: 15px; white-space: nowrap; text-overflow: ellipsis; color: #dfe3ff; }
+.salir { min-height: 44px; font-size: 15px; white-space: nowrap; }
+.salir:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cabecera :focus-visible { outline-color: var(--amarillo); }
+
+@media (max-width: 899px) {
+  .interior { justify-content: space-between; min-height: 54px; padding: 0 18px; }
+  .usuario { display: none; }
+  .menu {
+    position: fixed; z-index: 5; inset: auto 0 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    padding-bottom: env(safe-area-inset-bottom); background: var(--azul);
+  }
+  .menu a { padding: 13px 4px 16px; font-size: 14px; text-align: center; border-top: 4px solid transparent; border-bottom: 0; }
+}

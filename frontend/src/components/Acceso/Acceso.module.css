@@ -1,0 +1,21 @@
+.acceso { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+.presentacion { display: flex; flex-direction: column; justify-content: center; padding: 48px max(48px, 8vw); color: #dfe3ff; background: var(--azul); }
+.marca { font-size: 20px; font-weight: 700; color: var(--amarillo); }
+.lema { max-width: 12em; margin: 12px 0 16px; font-size: 46px; font-weight: 700; line-height: 1.1; color: #fff; }
+
+.formulario { align-self: center; width: 100%; max-width: 440px; margin: 0 auto; padding: 40px 32px; }
+.formulario h1 { font-size: 28px; line-height: 1.15; }
+.formulario form { display: grid; gap: 18px; margin: 24px 0; }
+.formulario a { font-weight: 600; color: var(--azul); text-underline-offset: 3px; }
+
+.campo { display: grid; gap: 6px; font-weight: 500; }
+.campo input { width: 100%; min-height: 50px; padding: 11px 14px; font-weight: 400; background: #fff; border: 2px solid var(--tinta); border-radius: 4px; }
+.error { padding: 12px 14px; background: #ffe9b3; }
+.demora { font-size: 14px; color: var(--texto-suave); }
+
+@media (max-width: 899px) {
+  .acceso { display: block; }
+  .presentacion { padding: 28px 18px; }
+  .lema { margin: 8px 0; font-size: 30px; }
+  .formulario { max-width: 520px; padding: 28px 18px 40px; }
+}

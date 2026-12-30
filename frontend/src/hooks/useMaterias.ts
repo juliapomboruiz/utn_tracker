@@ -13,6 +13,7 @@ export function useMaterias() {
   const fetchMaterias = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const data = await apiFetchMaterias();
       setMaterias(data);
     } catch (e: any) {
@@ -31,14 +32,6 @@ export function useMaterias() {
     [materias]
   );
 
-  /**
-   * FIX: La firma ahora acepta (id, payload) en lugar de (id, estado, nota, anio, cuatrimestre).
-   * Las páginas (grilla/page.tsx, grafo/page.tsx) llaman:
-   *   await updateEstado(selected.id, payload)
-   * donde payload = { estado, nota, anioAcademico, cuatrimestreCursado }
-   * Antes se pasaba payload como segundo argumento esperando un string → el JSON
-   * llegaba como { "estado": { "estado": "CURSANDO" } } y Jackson explotaba (403).
-   */
   const updateEstado = useCallback(async (
     id: number,
     payload: UpdateEstadoPayload

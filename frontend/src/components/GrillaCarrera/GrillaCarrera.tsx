@@ -1,7 +1,10 @@
 'use client';
 
-import { Materia, EstadoVisual } from '@/types';
-import MateriaCard from '@/components/MateriaCard/MateriaCard';
+import { useState } from 'react';
+import { ESTADO_NOMBRE, EstadoVisual, Materia } from '@/types';
+import { agruparElectivas, anioActual, ANIOS, CUATRIMESTRES, nombreAnio } from '@/lib/plan';
+import MateriaBloque from '@/components/MateriaBloque/MateriaBloque';
+import estilos from './GrillaCarrera.module.css';
 
 interface Props {
   materias: Materia[];
@@ -9,70 +12,68 @@ interface Props {
   onClickMateria: (m: Materia) => void;
 }
 
-const YEARS    = [1,2,3,4,5];
-const ROWS     = [
-  { c: 1, lbl: '1°\nCuat.' },
-  { c: 0, lbl: 'Anual'     },
-  { c: 2, lbl: '2°\nCuat.' },
-];
+const REFERENCIA: EstadoVisual[] = ['APROBADA', 'REGULAR', 'CURSANDO', 'DISPONIBLE', 'PENDIENTE'];
 
+/**
+ * En computadora se ven los cinco años juntos; en celular, uno por vez. Los dos menús cambian
+ * el mismo valor y el CSS decide cuál se ve: así no hay que averiguar el tamaño de la pantalla en JavaScript.
+ */
 export default function GrillaCarrera({ materias, getEstadoVisual, onClickMateria }: Props) {
-  return (
-    <div style={{ overflowX: 'auto' }}>
-      <table style={{ width:'100%', borderCollapse:'separate', borderSpacing:0, minWidth:820 }}>
-        <thead>
-          <tr>
-            <th style={{ width:52, padding:'8px 4px 12px' }} />
-            {YEARS.map(y => (
-              <th key={y} style={{
-                padding:'8px 8px 12px', textAlign:'center', color:'#6b82a0',
-                fontSize:12, fontWeight:700, borderBottom:'1px solid #141e2e',
-                borderLeft:'1px solid #0e1620', minWidth:172, letterSpacing:0.3,
-              }}>
-                {y}° AÑO
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {ROWS.map(({ c, lbl }) => (
-            <tr key={c}>
-              <td style={{
-                padding:'5px 4px', textAlign:'right', verticalAlign:'middle',
-                whiteSpace:'pre-line', fontSize:9.5, fontWeight:700,
-                letterSpacing:0.4, lineHeight:1.4,
-                color: c === 0 ? '#4f46e5' : '#2d3f55',
-              }}>{lbl}</td>
+  const [anio, setAnio] = useState(() => anioActual(materias));
+  const [electivas, setElectivas] = useState(false);
 
-              {YEARS.map(y => {
-                const ms = materias.filter(m => m.anio === y && m.cuatrimestre === c);
-                return (
-                  <td key={y} style={{
-                    padding:'5px 7px', verticalAlign:'top',
-                    borderLeft:'1px solid #0e1620', borderTop:'1px solid #0e1620',
-                    background: c === 0 ? '#07101a' : 'transparent',
-                  }}>
-                    <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
-                      {ms.length === 0
-                        ? <div style={{ height:30, display:'flex', alignItems:'center',
-                            justifyContent:'center', color:'#0e1620', fontSize:11 }}>—</div>
-                        : ms.map(m => (
-                          <MateriaCard
-                            key={m.id}
-                            materia={m}
-                            estadoVisual={getEstadoVisual(m)}
-                            onClick={() => onClickMateria(m)}
-                          />
-                        ))
-                      }
-                    </div>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+  const bloque = (m: Materia) => (
+    <MateriaBloque key={m.id} materia={m} estado={getEstadoVisual(m)} onClick={() => onClickMateria(m)} />
+  );
+
+  return (
+    <main className={estilos.grilla}>
+      <div className={estilos.barra}>
+        <div className={estilos.solapas} role="group" aria-label="Qué materias ver">
+          <button type="button" aria-pressed={!electivas} onClick={() => setElectivas(false)}>Obligatorias</button>
+          <button type="button" aria-pressed={electivas} onClick={() => setElectivas(true)}>Electivas</button>
+        </div>
+        <ul className={estilos.referencia} aria-label="Referencia de colores">
+          {REFERENCIA.map(e => <li key={e} data-estado={e}>{ESTADO_NOMBRE[e]}</li>)}
+        </ul>
+      </div>
+
+      <div className={estilos.anios} role="group" aria-label="Qué año ver">
+        {ANIOS.map(a => (
+          <button key={a} type="button" aria-label={nombreAnio(a)} aria-pressed={!electivas && a === anio}
+            onClick={() => { setAnio(a); setElectivas(false); }}>{a}°</button>
+        ))}
+        <button type="button" aria-label="Electivas" aria-pressed={electivas} onClick={() => setElectivas(true)}>Elec.</button>
+      </div>
+
+      {electivas
+        ? agruparElectivas(materias, getEstadoVisual).map(g => (
+          <section key={g.titulo} className={estilos.grupo}>
+            <h2>{g.titulo}</h2>
+            <div className={estilos.electivas}>{g.materias.map(bloque)}</div>
+          </section>
+        ))
+        : (
+          <div className={estilos.columnas}>
+            {ANIOS.map(a => {
+              const delAnio = materias.filter(m => !m.esElectiva && m.anio === a);
+              return (
+                <section key={a} className={a === anio ? undefined : estilos.otroAnio}>
+                  <h2>
+                    {nombreAnio(a)}{' '}
+                    <span className={estilos.total}>{delAnio.filter(m => m.estado === 'APROBADA').length}/{delAnio.length}</span>
+                  </h2>
+                  {CUATRIMESTRES.map(({ valor, titulo }) => {
+                    const lista = delAnio.filter(m => m.cuatrimestre === valor);
+                    return lista.length > 0 && (
+                      <div key={valor} className={estilos.cuatrimestre}><h3>{titulo}</h3>{lista.map(bloque)}</div>
+                    );
+                  })}
+                </section>
+              );
+            })}
+          </div>
+        )}
+    </main>
   );
 }
