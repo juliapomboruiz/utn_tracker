@@ -1,26 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { useMaterias } from '@/hooks/useMaterias';
+import { useMaterias } from '@/context/MateriasContext';
 import Aviso from '@/components/Aviso/Aviso';
 import Cabecera from '@/components/Cabecera/Cabecera';
-import Cifras from '@/components/Cifras/Cifras';
 import EditarEstadoModal from '@/components/EditarEstadoModal/EditarEstadoModal';
-import GrillaCarrera from '@/components/GrillaCarrera/GrillaCarrera';
+import GrafoCorrelativas from '@/components/GrafoCorrelativas/GrafoCorrelativas';
 import { Materia } from '@/types';
 
-export default function GrillaPage() {
+export default function GrafoPage() {
   const { materias, loading, error, getEstadoVisual, updateEstado, refetch } = useMaterias();
   const [editando, setEditando] = useState<Materia | null>(null);
 
   return (
     <>
-      <Cabecera activa="grilla" />
+      <Cabecera activa="grafo" />
       {loading || error ? <Aviso error={error} onReintentar={refetch} /> : (
-        <>
-          <Cifras materias={materias} />
-          <GrillaCarrera materias={materias} getEstadoVisual={getEstadoVisual} onClickMateria={setEditando} />
-        </>
+        <GrafoCorrelativas materias={materias} getEstadoVisual={getEstadoVisual} onEditar={setEditando} />
       )}
       {editando && (
         <EditarEstadoModal
