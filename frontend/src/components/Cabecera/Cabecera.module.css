@@ -5,14 +5,15 @@
 .menu a { padding: 20px 0 16px; font-weight: 500; color: inherit; text-decoration: none; border-bottom: 4px solid transparent; }
 .menu a:hover { border-color: #ffffff80; }
 .menu a[aria-current] { font-weight: 700; border-color: var(--amarillo); }
-.usuario { overflow: hidden; max-width: 200px; font-size: 15px; white-space: nowrap; text-overflow: ellipsis; color: #dfe3ff; }
-.salir { min-height: 44px; font-size: 15px; white-space: nowrap; }
-.salir:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cuenta, .salir { min-height: 44px; font-size: 15px; white-space: nowrap; }
+.cuenta { padding: 11px 0; color: inherit; text-decoration: none; }
+.cuenta[aria-current] { font-weight: 700; }
+.cuenta:hover, .salir:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cabecera :focus-visible { outline-color: var(--amarillo); }
 
 @media (max-width: 899px) {
-  .interior { justify-content: space-between; min-height: 54px; padding: 0 18px; }
-  .usuario { display: none; }
+  .interior { gap: 18px; min-height: 54px; padding: 0 18px; }
+  .marca { flex: 1; }
   .menu {
     position: fixed; z-index: 5; inset: auto 0 0;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;

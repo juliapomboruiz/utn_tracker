@@ -8,8 +8,12 @@
 .formulario form { display: grid; gap: 18px; margin: 24px 0; }
 .formulario a { font-weight: 600; color: var(--azul); text-underline-offset: 3px; }
 
-.campo { display: grid; gap: 6px; font-weight: 500; }
+.campo { position: relative; display: grid; gap: 6px; font-weight: 500; }
 .campo input { width: 100%; min-height: 50px; padding: 11px 14px; font-weight: 400; background: #fff; border: 2px solid var(--tinta); border-radius: 4px; }
+.campo input:has(+ .ver) { padding-right: 92px; }
+.ver { position: absolute; top: 28px; right: 0; min-height: 50px; padding: 0 14px; font-size: 14px; font-weight: 600; color: var(--azul); }
+.ver[aria-pressed='true'] { text-decoration: underline; text-underline-offset: 3px; }
+.oculto { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
 .ayuda { font-size: 14px; font-weight: 400; color: var(--texto-suave); }
 .error { padding: 12px 14px; background: #ffe9b3; }
 .demora { font-size: 14px; color: var(--texto-suave); }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { entrar, registrar } from './cuenta';
+import { cambiarContrasena, entrar, registrar } from './cuenta';
 
 const responder = (status: number, cuerpo: string) =>
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(cuerpo, { status })));
@@ -20,6 +20,12 @@ describe('cuenta', () => {
   it('si la respuesta no es JSON, usa un mensaje general', async () => {
     responder(502, '<html>Bad gateway</html>');
     await expect(entrar('a@example.com', 'x')).rejects.toThrow('No pudimos iniciar sesión');
+  });
+
+  it('una respuesta sin contenido es que salió bien', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+    await expect(cambiarContrasena('una', 'otra')).resolves.toBeUndefined();
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('/api/cuenta/contrasena', expect.objectContaining({ method: 'PUT' }));
   });
 
   it('distingue un problema de conexión de una contraseña mala', async () => {

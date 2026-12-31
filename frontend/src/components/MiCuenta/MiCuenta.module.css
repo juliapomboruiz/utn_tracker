@@ -1,0 +1,18 @@
+.pagina { display: grid; gap: 28px; max-width: var(--ancho); margin: 0 auto; padding: 32px 32px 96px; }
+.pagina h1 { font-size: 28px; line-height: 1.15; }
+.pagina > p a { font-weight: 600; color: var(--azul); text-underline-offset: 3px; }
+.datos { overflow-wrap: anywhere; }
+
+.seccion { max-width: 520px; padding-top: 24px; border-top: 1px solid var(--linea); }
+.seccion h2, .seccion summary { font-size: 20px; font-weight: 700; }
+.seccion summary { cursor: pointer; }
+.seccion > p { margin-top: 6px; }
+.seccion form { display: grid; gap: 18px; margin-top: 18px; }
+.listo { padding: 12px 14px; background: var(--celeste); }
+.borrar { min-height: 46px; padding: 11px 20px; font-weight: 600; text-align: center; color: #fff; background: #a3112a; border-radius: 4px; }
+.borrar:hover { background: #7c0b1e; }
+.borrar:disabled { color: var(--texto-suave); background: var(--gris); cursor: not-allowed; }
+
+@media (max-width: 899px) {
+  .pagina { padding: 24px 18px 96px; }
+}

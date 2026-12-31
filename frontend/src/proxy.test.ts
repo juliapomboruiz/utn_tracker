@@ -7,7 +7,7 @@ const pedir = (ruta: string, cookie?: string) =>
 const SESION = '__Host-sesion=x';
 
 describe('proxy', () => {
-  it.each(['/grilla', '/grafo', '/asistente', '/lo-que-sea'])('sin sesión, %s lleva al ingreso', ruta => {
+  it.each(['/grilla', '/grafo', '/asistente', '/cuenta', '/lo-que-sea'])('sin sesión, %s lleva al ingreso', ruta => {
     expect(pedir(ruta).headers.get('location')).toBe('https://utn.example/login');
   });
 
@@ -18,6 +18,11 @@ describe('proxy', () => {
   it('con sesión, el ingreso lleva a la grilla', () => {
     expect(pedir('/login', SESION).headers.get('location')).toBe('https://utn.example/grilla');
     expect(pedir('/grilla', SESION).headers.get('location')).toBeNull();
+  });
+
+  it('la privacidad se puede leer con o sin sesión', () => {
+    expect(pedir('/privacidad').headers.get('location')).toBeNull();
+    expect(pedir('/privacidad', SESION).headers.get('location')).toBeNull();
   });
 
   it('salir borra la cookie aunque el backend no haya respondido', () => {
