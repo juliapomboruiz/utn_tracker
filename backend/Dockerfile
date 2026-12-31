@@ -36,6 +36,14 @@ RUN DATABASE_URL=jdbc:postgresql://localhost:5432/entrenamiento \
       -jar app.jar \
  && test -s app.jsa
 
+# La app corre sin privilegios y sus archivos siguen siendo de root: si alguien lograra ejecutar algo
+# adentro, no podría cambiarlos
+RUN adduser -D -H app
+USER app
+
+# En producción la conexión a la base va siempre cifrada. En local no, porque el PostgreSQL de desarrollo no tiene TLS
+ENV DATABASE_SSLMODE=require
+
 EXPOSE 8080
 # TieredStopAtLevel=1: compila rápido en vez de optimizar a fondo, que con tan poca CPU demora el arranque
 ENTRYPOINT ["java", "-XX:SharedArchiveFile=app.jsa", "-XX:TieredStopAtLevel=1", "-jar", "app.jar"]

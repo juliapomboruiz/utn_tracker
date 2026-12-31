@@ -25,6 +25,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -97,6 +98,36 @@ class IntegracionTest {
         assertThat(contar(base, "materia")).isEqualTo(61);
         assertThat(base.sql("SELECT type FROM flyway_schema_history WHERE version = '2'")
                 .query(String.class).single()).isEqualTo("BASELINE");
+    }
+
+    @Test
+    @DisplayName("los roles de la API de Supabase pierden los permisos, también sobre las tablas futuras")
+    void rolesDeSupabase() {
+        jdbc.sql("CREATE DATABASE supabase").update();
+        var supabase = new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/supabase"),
+                POSTGRES.getUsername(), POSTGRES.getPassword());
+        var base = JdbcClient.create(supabase);
+        for (String rol : List.of("anon", "authenticated", "service_role")) {
+            base.sql("CREATE ROLE " + rol).update();
+            base.sql("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO " + rol).update();
+        }
+        var hastaLaV7 = Flyway.configure().configuration(flyway.getConfiguration()).dataSource(supabase).target("7").load();
+        hastaLaV7.migrate();
+        assertThat(tablasVisibles(base)).isPositive(); // el punto de partida es el de Supabase
+
+        Flyway.configure().configuration(flyway.getConfiguration()).dataSource(supabase).load().migrate();
+        base.sql("CREATE TABLE futura (id INT)").update();
+
+        assertThat(tablasVisibles(base)).isZero();
+    }
+
+    private static int tablasVisibles(JdbcClient base) {
+        return base.sql("""
+                SELECT count(*) FROM pg_class c, unnest(ARRAY['anon', 'authenticated', 'service_role']) rol
+                WHERE c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace
+                  AND has_table_privilege(rol, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE')
+                """).query(Integer.class).single();
     }
 
     @Test

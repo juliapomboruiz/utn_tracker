@@ -159,6 +159,9 @@ El detalle de la búsqueda, la evaluación y cada error corregido está en [Cóm
 - **El token lleva el id de la cuenta y no el email.** Un JWT va firmado, no cifrado. Además, si alguien borra su cuenta y la vuelve a crear, una sesión vieja no abre la nueva.
 - **El navegador solo le habla a la web, y Next.js le pasa los pedidos al backend.** Vercel y Render son dominios distintos, y los navegadores bloquean las cookies de terceros. Con un solo origen, la cookie es propia.
 - **La página solo ejecuta sus propios scripts.** Cada respuesta lleva una política de contenido (CSP) con un código de un solo uso; un script inyectado no lo tiene y el navegador no lo corre. La contra es que las páginas ya no se pueden guardar como HTML fijo: para que cambiar de sección siga siendo instantáneo, el menú las precarga, y las funciones corren en San Pablo.
+- **La base tiene dos barreras.** Supabase ofrece una API pública sobre las tablas, que esta app no usa: además de RLS sin políticas, sus roles no tienen permisos. En producción la conexión va siempre cifrada.
+- **El contenedor corre sin privilegios** y la app no puede modificar sus propios archivos.
+- **Las dependencias se vigilan solas.** Dependabot propone las actualizaciones, CodeQL revisa cada PR y las acciones de GitHub están fijadas por commit.
 - **Los logs no guardan datos personales.** El driver de PostgreSQL repite en sus errores la fila que falló; esa parte está desactivada.
 
 ## API
