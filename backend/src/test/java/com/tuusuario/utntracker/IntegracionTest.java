@@ -4,6 +4,7 @@ import com.tuusuario.utntracker.documentos.Fragmento;
 import com.tuusuario.utntracker.repository.FragmentoRepository;
 import com.tuusuario.utntracker.repository.FragmentoRepository.Clave;
 import com.tuusuario.utntracker.repository.UsoAsistenteRepository;
+import jakarta.servlet.http.Cookie;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -143,6 +144,34 @@ class IntegracionTest {
         for (int i = 0; i < 5; i++) entrar("ivo@example.com", "mala" + i).andExpect(status().isUnauthorized());
 
         entrar("ivo@example.com", "una frase bien larga").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    @DisplayName("la cookie alcanza para entrar, y al cerrar sesión una copia del token deja de servir")
+    void cerrarSesion() throws Exception {
+        registrar("pia@example.com", "una frase bien larga");
+        Cookie celular = entrar("pia@example.com", "una frase bien larga").andReturn().getResponse().getCookie("__Host-sesion");
+        Cookie compu = entrar("pia@example.com", "una frase bien larga").andReturn().getResponse().getCookie("__Host-sesion");
+        mockMvc.perform(get("/api/progreso").cookie(compu)).andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/logout").cookie(compu)).andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge("__Host-sesion", 0));
+
+        mockMvc.perform(get("/api/progreso").cookie(compu)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/progreso").cookie(celular)).andExpect(status().isUnauthorized());
+        entrar("pia@example.com", "una frase bien larga").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("la cookie se ignora si el pedido lo disparó otra página")
+    void pedidoDeOtroSitio() throws Exception {
+        registrar("sol@example.com", "una frase bien larga");
+        Cookie sesion = entrar("sol@example.com", "una frase bien larga").andReturn().getResponse().getCookie("__Host-sesion");
+
+        mockMvc.perform(get("/api/progreso").cookie(sesion).header("Sec-Fetch-Site", "same-origin")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/progreso").cookie(sesion).header("Sec-Fetch-Site", "cross-site")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/materias/1/estado").cookie(sesion).header("Origin", "https://otro.example")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"CURSANDO\"}")).andExpect(status().isForbidden());
     }
 
     @Test

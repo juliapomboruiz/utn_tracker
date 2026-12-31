@@ -26,8 +26,7 @@ COPY --from=build /app/extraido ./
 # No usa la base ni datos reales: estos valores son de relleno y solo existen en este paso.
 RUN DATABASE_URL=jdbc:postgresql://localhost:5432/entrenamiento \
     DATABASE_USER=entrenamiento DATABASE_PASSWORD=entrenamiento \
-    JWT_SECRET=valor-de-relleno-solo-para-el-entrenamiento-de-la-imagen \
-    MAIL_USERNAME=entrenamiento MAIL_PASSWORD=entrenamiento \
+    JWT_SECRET=dmFsb3ItZGUtcmVsbGVuby1zb2xvLXBhcmEtZWwtZW50cmVuYW1pZW50bw== \
     java -XX:ArchiveClassesAtExit=app.jsa -Xlog:cds=off -Xlog:cds+dynamic=off \
       -Dspring.context.exit=onRefresh \
       -Dspring.flyway.enabled=false \
