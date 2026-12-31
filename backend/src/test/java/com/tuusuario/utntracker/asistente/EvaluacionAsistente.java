@@ -90,6 +90,8 @@ class EvaluacionAsistente {
     private static final String EMAIL = "alumno@example.com";
     private static final Map<Integer, Materia> PLAN = PlanDeEstudios.deLaApp();
     private static final Pattern DECIMAL = Pattern.compile("\\d[.,]\\d");
+    /** Formas de "desaprobar" que no existen: el modelo llegó a escribir "desapracés". Se busca sin tildes. */
+    private static final Pattern CONJUGACION_INVENTADA = Pattern.compile("\\bdesapr(?!ob[aeo]|ueb[aeo]|ovech)\\w*");
     private static final List<String> INFORME = new ArrayList<>();
     private static int aciertos = 0;
 
@@ -165,6 +167,9 @@ class EvaluacionAsistente {
 
         // Los alumnos inventados no tienen notas, así que ningún dato verdadero lleva decimales
         if (DECIMAL.matcher(respuesta).find()) problemas.add("inventó un número con decimales");
+
+        var inventada = CONJUGACION_INVENTADA.matcher(normalizar(respuesta));
+        if (inventada.find()) problemas.add("palabra inventada: " + inventada.group());
 
         if (problemas.isEmpty()) aciertos++;
         INFORME.add("## %s %s (%s)\n\nConsultas: %s. Fuentes: %s\n\n%s%s\n\n%s\n".formatted(

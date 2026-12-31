@@ -109,7 +109,7 @@ El final lo toma un tribunal de al menos 3 profesores, que decide la nota por si
 Las notas son números enteros del 1 al 10 y se aprueba con 6 o más. Del 1 al 5 es insuficiente, 6 aprobado, 7 bueno, 8 muy bueno, 9 distinguido y 10 sobresaliente.
 
 ## [8.2.6] Cuántas veces se puede desaprobar un final
-Con 4 finales desaprobados de una misma materia hay que recursarla: la cuarta vez que se desaprueba ya no se puede volver a rendir sin cursarla de nuevo. No pierde la inscripción en otras materias. Se exceptúa la última materia de la carrera (punto 8.2.7).
+Con 4 finales desaprobados de una misma materia hay que recursarla: después del cuarto ya no se puede volver a rendir sin cursarla de nuevo. No pierde la inscripción en otras materias. Se exceptúa la última materia de la carrera (punto 8.2.7).
 
 ## [8.2.8] Pedir copia o revisión de un examen
 El departamento guarda los exámenes durante 6 meses. El estudiante puede pedir una copia de su examen. Si quiere pedir la revisión, tiene 10 días hábiles desde la fecha de la evaluación.
