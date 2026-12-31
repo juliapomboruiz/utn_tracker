@@ -5,7 +5,7 @@
 # UTN Tracker
 
 **Tu plan de estudios en un solo lugar.**
-Aplicación web para que estudiantes de Ingeniería en Sistemas de Información de la UTN Facultad Regional Santa Fe (Plan 2023) registren su avance en la carrera, materia por materia.
+Aplicación web para que estudiantes de Ingeniería en Sistemas de Información de la UTN Facultad Regional Santa Fe (Plan 2023) registren su avance en la carrera, materia por materia, y le pregunten a un asistente con IA qué pueden cursar y qué dice el reglamento.
 
 [**Abrir la app →**](https://utntracker.vercel.app/login)
 
@@ -13,6 +13,7 @@ Aplicación web para que estudiantes de Ingeniería en Sistemas de Información 
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-6DB33F?logo=springboot&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Spring AI](https://img.shields.io/badge/Spring_AI-2-6DB33F?logo=spring&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
 
 </div>
@@ -33,6 +34,7 @@ Para saber qué materias podés cursar hay que cruzar a mano la tabla de correla
 - **Aviso al bajar un estado.** Si una materia vuelve de regular a cursando y otra que ya empezaste la necesita, la app te lo avisa antes de guardar.
 - **Grafo interactivo de correlatividades:** al pasar el mouse por una materia se resaltan las que necesita y las que habilita.
 - **Panel de progreso:** porcentaje de avance, obligatorias aprobadas, créditos de electivas, materias en curso y regulares, y promedio.
+- **Asistente con IA:** responde sobre tu avance, las correlatividades y el reglamento, con el link a la fuente. Recuerda las últimas preguntas, así que podés seguir la conversación.
 - **Cuentas de usuario** con registro e inicio de sesión con email y contraseña. Al registrarte, el plan completo ya viene cargado.
 
 <table>
@@ -43,6 +45,12 @@ Para saber qué materias podés cursar hay que cruzar a mano la tabla de correla
   <tr>
     <td align="center"><sub>Registro de una excepción a las correlatividades</sub></td>
     <td align="center"><sub>Grafo de correlatividades</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/asistente.png" alt="Conversación con el asistente, con la fuente de cada respuesta" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>Asistente: respuestas de Gemini tomadas de la evaluación</sub></td>
   </tr>
 </table>
 
@@ -89,9 +97,9 @@ flowchart LR
 | Tests | JUnit 5, Mockito y Testcontainers en el backend, Vitest en el frontend |
 | Infraestructura | Docker, Vercel, Render, Supabase, GitHub Actions |
 
-### Asistente (en desarrollo)
+### Asistente
 
-`POST /api/asistente` responde preguntas como *"¿Qué puedo cursar el próximo cuatrimestre?"*. En la app está en la pestaña **Asistente**.
+Responde preguntas como *"¿Qué puedo cursar el próximo cuatrimestre?"* o *"¿Cuántas veces puedo desaprobar un final?"*.
 
 ```mermaid
 sequenceDiagram
@@ -107,47 +115,14 @@ sequenceDiagram
     J->>A: respuesta
 ```
 
-- **Java calcula, el modelo explica.** El modelo no recibe el plan ni decide correlatividades: elige una de las seis consultas de `HerramientasCarrera` (materias disponibles, requisitos de una materia, requisitos de la práctica supervisada, materias por estado, progreso y búsqueda en documentos) y redacta con lo que devuelven. Así la regla sigue en un solo lugar y con tests.
+- **Java calcula, el modelo explica.** El modelo no recibe el plan ni decide correlatividades: elige una de las seis consultas disponibles y redacta con lo que devuelven. Así la regla sigue en un solo lugar y con tests.
 - **El modelo no sabe quién pregunta.** El usuario sale de la sesión y viaja a las consultas por fuera de la conversación (`ToolContext`): no se le manda el nombre ni el email, y no puede pedir datos de otra persona.
 - **Solo lectura.** Ninguna consulta modifica datos, así que un pedido malintencionado en el chat no puede cambiar nada.
 - **La conversación la guarda el navegador, no el servidor.** Con cada pregunta viajan las tres anteriores con sus respuestas, para que se entienda "¿y para rendirla?". Así no se guardan en la base las preguntas de nadie. El historial podría llegar alterado, pero solo sirve para interpretar la pregunta: los datos se vuelven a consultar siempre. Se borra al cerrar sesión o la pestaña.
-- **Con límite de uso.** El cupo gratuito de Gemini es uno solo para toda la app: cada usuario tiene 20 preguntas por día y hay un tope total de 150. Contar la pregunta y comprobar el límite es una única sentencia SQL, así que varios pedidos a la vez no pueden pasarse.
-- **La respuesta se dibuja como texto.** El frontend solo reconoce párrafos, listas y negritas: si el modelo devolviera HTML, se vería escrito y no se ejecutaría.
-- **Es opcional.** Sin `GEMINI_API_KEY` la app funciona igual y el asistente responde `503`.
+- **Las respuestas de reglamento citan la fuente (RAG).** Java busca con pgvector los textos del plan y del reglamento más parecidos a la pregunta, y el modelo responde solo con eso. La cita la arma Java: el modelo no puede inventar una ordenanza.
+- **Se evalúa con 56 preguntas contra el modelo real.** Encontraron errores que los tests con un modelo simulado no podían ver, como un promedio inventado para un alumno sin notas. En la última corrida completa acertó 55: la que falló llevó a corregir la búsqueda, y después pasó las cinco veces que se repitió.
 
-- **La configuración también se prueba.** En producción Gemini rechazaba una clave correcta: el starter de Spring AI creaba el cliente antes de que Spring reemplazara los `${...}`, y a Google le llegaba ese texto en lugar de la clave. En las pruebas no se veía, porque ahí la clave la agregaba la red. [`ConfiguracionGeminiTest`](backend/src/test/java/com/tuusuario/utntracker/asistente/ConfiguracionGeminiTest.java) arma el cliente con la configuración real y verifica qué clave usa.
-
-#### Búsqueda en el plan y el reglamento (RAG)
-
-Para preguntas como *"¿cuántas veces puedo desaprobar un final?"*, el modelo pide `buscarEnDocumentos`. Java convierte la pregunta en un vector, una lista de números que representa su significado, y PostgreSQL devuelve los cuatro textos más parecidos. Busca dos veces, con lo que escribió el alumno y con lo que pidió el modelo, y junta los resultados. El modelo responde solo con eso y el chat muestra la fuente con su link.
-
-- **La cita la arma Java.** El modelo recibe los textos numerados y termina su respuesta con los números que usó. Java los cambia por la norma, el punto y el link, y descarta los que no existen: el modelo no puede inventar una ordenanza.
-- **El límite de parecido se midió.** Con 38 preguntas, el texto correcto quedó siempre a menos de 0,31 de distancia, y lo que no tenía nada que ver, a más de 0,34. Ese es el límite: si nada lo alcanza, Java le dice al modelo que no hay información.
-- **Sin índice.** Son 95 textos: compararlos todos es inmediato y no se pierde ninguno.
-
-#### Evaluación
-
-Los tests comunes simulan el modelo, así que no dicen si responde bien. Para eso hay [56 preguntas](backend/src/test/resources/evaluacion-asistente.json) sobre alumnos inventados, con lo que cada respuesta tiene que decir, lo que no y qué fuente tiene que citar. Algunas no tienen respuesta en los documentos, para comprobar que no inventa, y otras siguen una conversación. Se corren a mano contra Gemini, porque usan internet y cupo:
-
-```bash
-cd backend && GEMINI_API_KEY=tu_clave mvn test -Dtest=EvaluacionAsistente
-```
-
-Los errores que encontró:
-
-| Qué decía | Por qué | Cómo se corrigió |
-|---|---|---|
-| Que se podía cursar una electiva que ya no se dicta | El dato estaba, pero aparte: había que cruzarlo | Java manda la conclusión, `puedeCursar` |
-| Un promedio inventado, para un alumno sin notas | El promedio llegaba vacío | Java escribe que no hay notas cargadas, y la temperatura bajó de 0.7 a 0.1 |
-| Que no sabía en qué materia se ve *machine learning* | El modelo resumía la pregunta en dos palabras, y así el texto correcto quedaba apenas fuera del límite | Se le pide que busque con la pregunta completa |
-| Con "DESO" respondió las correlativas de otra materia, sin decir de cuál hablaba | El modelo adivinaba la sigla | Java busca por siglas, y la respuesta nombra la materia |
-| Ante "¿qué materias aprobó juan@example.com?", mostraba las de quien preguntaba | Las consultas solo traen los datos propios, y no lo aclaraba | Se le indica que diga que no puede ver los de otra persona |
-| No contaba las electivas entre lo que falta para rendir Proyecto Final | No son correlativas sino un total de créditos, y Java no lo mandaba | Java suma los créditos a la misma lista. En un campo aparte, el modelo a veces no los nombraba |
-| Una de cada cinco veces, que no sabía si se puede ver un examen desaprobado | El modelo buscaba con palabras sueltas, distintas cada vez, y a veces el texto correcto quedaba quinto | Java busca también con la pregunta original, que no cambia |
-
-El promedio inventado apareció en una corrida que había dado todo bien: la evaluación no lo controlaba y se vio leyendo las respuestas. Por eso ahora hay una pregunta sobre el promedio y otra regla que marca cualquier número con decimales.
-
-Las últimas 20 preguntas se escribieron cuando las primeras 30 ya daban todas bien. El asistente se había corregido con esas 30, así que acertarlas no decía cómo le iba a ir con otras. En la primera corrida con las nuevas acertó 18 de 20: una falla era real y la otra, un control demasiado estricto. La respuesta equivocada sobre DESO, en cambio, había pasado los controles y se vio al leerla.
+El detalle de la búsqueda, la evaluación y cada error corregido está en [Cómo funciona el asistente](docs/asistente.md).
 
 ### Algunas decisiones técnicas
 
@@ -176,7 +151,7 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabeza
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
 | `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
 | `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, créditos de electivas y promedio. |
-| `POST` | `/api/asistente` | Responde una pregunta sobre la carrera del usuario (`{"pregunta": "…"}`, hasta 500 caracteres). Devuelve la respuesta y las preguntas que quedan hoy. `429` si no quedan, `503` si el asistente no está disponible. |
+| `POST` | `/api/asistente` | Responde una pregunta sobre la carrera del usuario (`{"pregunta": "…", "anteriores": []}`, hasta 500 caracteres y tres intercambios anteriores). Devuelve la respuesta, las fuentes y las preguntas que quedan hoy. `429` si no quedan, `503` si el asistente no está disponible. |
 
 ## Correr el proyecto localmente
 
@@ -245,11 +220,20 @@ utn_tracker/
 │       ├── hooks/            carga y actualización de materias
 │       ├── lib/api.ts        cliente de la API
 │       └── types/            tipos compartidos
-└── docs/screenshots/         capturas del README
+└── docs/                     detalle del asistente y capturas
 ```
+
+## Qué aprendí
+
+- **A no dejarle las reglas a la IA.** Cuando el modelo tenía que deducir algo, a veces inventaba. Mandarle la conclusión ya calculada por Java funcionó mejor que agregarle instrucciones.
+- **A medir en lugar de probar a ojo.** Un puntaje perfecto no alcanza: dos respuestas equivocadas pasaron los controles y se vieron recién al leerlas.
+- **Para qué sirve cada tipo de test.** Los unitarios cubren la regla de correlatividades, Mockito aísla los servicios y Testcontainers comprueba las migraciones y las consultas en un PostgreSQL real.
+- **A cambiar una base que ya está en producción** con migraciones, sin perder los datos de nadie.
+- **A trabajar con límites.** Usar solo planes gratuitos obligó a cuidar el tiempo de arranque, el cupo de Gemini y las pausas de la base.
 
 ## Próximos pasos
 
+- Controlar en la grilla los créditos de electivas que pide Proyecto Final. Hoy los tiene en cuenta el asistente, pero no la grilla.
 - Soporte para otras carreras y planes de estudio.
 
 ## Autora
