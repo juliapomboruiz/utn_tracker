@@ -1,22 +1,21 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import "./globals.css";
-import { Providers } from "@/components/Providers"; 
+import type { Metadata } from 'next';
+import { Encode_Sans } from 'next/font/google';
+import './globals.css';
+import { Providers } from '@/components/Providers';
 
-const inter = Inter({ subsets: ["latin"] });
+// La misma tipografía que usa el sitio de la facultad
+const encodeSans = Encode_Sans({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'UTN ISI · Tracker',
-  description: 'Plan 2023 — Ingeniería en Sistemas de Información',
+  title: 'UTN Tracker',
+  description: 'Seguí tu avance en Ingeniería en Sistemas de Información, UTN Santa Fe, Plan 2023',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body className={inter.className}>
-        <Providers>
-          {children}
-        </Providers>
+      <body className={encodeSans.className}>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

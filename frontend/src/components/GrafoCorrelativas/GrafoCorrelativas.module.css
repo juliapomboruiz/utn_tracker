@@ -1,0 +1,63 @@
+.pagina { max-width: var(--ancho); margin: 0 auto; padding: 28px 32px 48px; }
+.pagina h1 { font-size: 34px; line-height: 1.1; }
+.ayuda { margin-top: 6px; color: var(--texto-suave); }
+.selector { display: none; }
+
+.cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 26px; align-items: start; margin-top: 22px; }
+.lienzo { position: relative; }
+.columna { position: absolute; top: 0; font-weight: 600; white-space: nowrap; pointer-events: none; }
+
+.sinElectivas { position: absolute; font-size: 14px; line-height: 1.3; color: var(--texto-suave); pointer-events: none; }
+
+/* De atrás para adelante: materias ajenas al hilo, líneas, materias del hilo */
+.lineas { position: absolute; z-index: 1; inset: 0; fill: none; pointer-events: none; }
+.fondo { stroke: var(--linea); stroke-width: 1; opacity: 0.6; }
+.cursada { stroke: var(--azul); stroke-width: 3; }
+.aprobada { stroke: #c77f00; stroke-width: 3; }
+
+.nodo {
+  position: absolute; z-index: 2; display: flex; align-items: center; padding: 3px 9px;
+  font-size: 13.5px; font-weight: 500; line-height: 1.2;
+  color: var(--letra); background: var(--fondo); border: 2px solid var(--borde); border-radius: 3px;
+}
+.nodo span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.nodo[aria-pressed='true'] { outline: 4px solid var(--foco); outline-offset: 2px; }
+.lejos { z-index: 0; }
+.lejos[data-estado='APROBADA']   { --fondo: #d9dcec; --letra: #7d84b3; --borde: #d9dcec; }
+.lejos[data-estado='REGULAR']    { --fondo: #eff5ff; --letra: #93a0bd; --borde: #eff5ff; }
+.lejos[data-estado='CURSANDO']   { --fondo: #fdeec9; --letra: #a68d4f; --borde: #fdeec9; }
+.lejos[data-estado='DISPONIBLE'] { --letra: #969cb5; --borde: #d9dcec; }
+.lejos[data-estado='PENDIENTE']  { --fondo: #f7f8fa; --letra: #a4aaba; --borde: #f7f8fa; }
+
+.panel { display: flex; flex-direction: column; padding-top: 14px; border-top: 4px solid var(--azul); }
+.panel h2 { font-size: 20px; line-height: 1.2; }
+.panel h3 { margin: 18px 0 4px; font-size: 15px; font-weight: 600; }
+.elegida p, .vacia { color: var(--texto-suave); }
+.acciones { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.panel li button {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 5px 0;
+  line-height: 1.25; border-bottom: 1px solid var(--linea);
+}
+.panel li button:hover .nombre { text-decoration: underline; text-underline-offset: 3px; }
+.nombre { flex: 1; }
+.requiere { font-size: 14px; color: var(--texto-suave); }
+
+@media (max-width: 1199px) {
+  .cuerpo { grid-template-columns: minmax(0, 1fr) 224px; gap: 20px; }
+  .nodo { padding: 3px 5px; font-size: 12.5px; hyphens: auto; }
+  .columna { font-size: 14px; }
+}
+
+/* En celular el dibujo no entra: el hilo se lee de arriba hacia abajo, con la materia en el medio */
+@media (max-width: 899px) {
+  .pagina { padding: 20px 18px calc(90px + env(safe-area-inset-bottom)); }
+  .pagina h1 { font-size: 27px; }
+  .ayuda, .lienzo { display: none; }
+  .selector { display: block; width: 100%; min-height: 50px; margin-top: 14px; padding: 12px; background: #fff; border: 2px solid var(--tinta); border-radius: 3px; }
+  .cuerpo { display: block; margin-top: 18px; }
+  .panel { padding-top: 0; border: 0; }
+  .necesita { order: -1; }
+  .panel .necesita h3:first-child { margin-top: 0; }
+  .elegida { margin-top: 14px; padding: 14px 16px; color: #fff; background: var(--azul); border-radius: 3px; }
+  .elegida p { color: #dfe3ff; }
+}

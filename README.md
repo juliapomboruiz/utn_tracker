@@ -32,19 +32,26 @@ Para saber qué materias podés cursar hay que cruzar a mano la tabla de correla
 - **Materias disponibles calculadas automáticamente** a partir de las correlatividades: una materia se marca como disponible cuando tenés cursadas y aprobadas las que pide el plan.
 - **Excepciones a las correlatividades.** Si la facultad te habilitó a cursar o rendir una materia sin cumplir los requisitos, la app te muestra qué te falta y te deja registrarla igual, con la marca *Excepción*.
 - **Aviso al bajar un estado.** Si una materia vuelve de regular a cursando y otra que ya empezaste la necesita, la app te lo avisa antes de guardar.
-- **Grafo interactivo de correlatividades:** al pasar el mouse por una materia se resaltan las que necesita y las que habilita.
-- **Panel de progreso:** porcentaje de avance, obligatorias aprobadas, créditos de electivas, materias en curso y regulares, y promedio.
+- **Grafo interactivo de correlatividades:** un clic deja fija una materia, resalta las que necesita y las que habilita, y permite seguir el hilo de una en otra.
+- **Resumen de la carrera:** obligatorias aprobadas, horas de electivas, materias en curso y regulares, y promedio.
 - **Asistente con IA:** responde sobre tu avance, las correlatividades y el reglamento, con el link a la fuente. Recuerda las últimas preguntas, así que podés seguir la conversación.
+- **Pensada también para el celular:** un año por vez, el menú al alcance del pulgar y las correlatividades como lista en lugar de dibujo.
 - **Cuentas de usuario** con registro e inicio de sesión con email y contraseña. Al registrarte, el plan completo ya viene cargado.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/excepcion.png" alt="Modal para registrar una excepción a las correlatividades" /></td>
+    <td width="50%"><img src="docs/screenshots/excepcion.png" alt="Ficha para registrar una excepción a las correlatividades" /></td>
     <td width="50%"><img src="docs/screenshots/grafo.png" alt="Grafo de correlatividades" /></td>
   </tr>
   <tr>
     <td align="center"><sub>Registro de una excepción a las correlatividades</sub></td>
     <td align="center"><sub>Grafo de correlatividades</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/celular.png" alt="La grilla, las correlatividades y la ficha de una materia en un celular" /></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>La app en el celular</sub></td>
   </tr>
   <tr>
     <td colspan="2"><img src="docs/screenshots/asistente.png" alt="Conversación con el asistente, con la fuente de cada respuesta" /></td>
@@ -73,9 +80,9 @@ La app controla las de `RENDIR` recién cuando marcás la materia como *Aprobada
 
 La regla está en el backend, en `CorrelatividadService`, y es la que decide: si faltan correlativas y no marcaste la excepción, el cambio no se guarda. El frontend la repite solo para mostrar al instante qué te falta mientras elegís el estado.
 
-Los créditos de las electivas son el doble de las horas semanales que publica la facultad: las 20 horas requeridas son los 40 créditos de la app.
+Los créditos de las electivas son el doble de las horas semanales que publica la facultad: las 20 horas requeridas son 40 créditos. La base y el asistente usan créditos; la grilla muestra horas, como la facultad.
 
-Las electivas que la facultad dejó de dictar no se borran: quedan marcadas *No se dicta* (`materia.se_dicta`), nunca aparecen como disponibles y, si ya las hiciste, te siguen sumando créditos.
+Las electivas que la facultad dejó de dictar no se borran: quedan en el grupo *Ya no se dictan* (`materia.se_dicta`), nunca aparecen como disponibles y, si ya las hiciste, te siguen sumando horas.
 
 ## Arquitectura
 
@@ -137,6 +144,8 @@ El detalle de la búsqueda, la evaluación y cada error corregido está en [Cóm
 - **Disponibilidad con planes gratuitos.** Render apaga el backend tras 15 minutos sin tráfico y Supabase pausa la base si tiene poca actividad en 7 días. Un [workflow de GitHub Actions](.github/workflows/keep-alive.yml) llama a `/health` tres veces por día, y ese endpoint hace una consulta real a una tabla. Si la base no responde devuelve `503`, el workflow falla y GitHub avisa por mail.
 - **Arranque del backend en un tercio del tiempo.** Render gratuito da 0,1 de CPU y la app tardaba 145 segundos en despertar. Casi todo se iba en cargar y compilar clases, así que el [`Dockerfile`](backend/Dockerfile) levanta la app una vez al construir la imagen y guarda las clases ya procesadas (AppCDS). Además limita el compilador JIT a su primer nivel: se resigna velocidad máxima, que acá no pesa porque la app pasa el tiempo esperando a la base y a Gemini. Con un contenedor local de 0,1 de CPU, el arranque bajó de unos 200 a unos 59 segundos.
 - **Aviso de arranque sin demorar a nadie.** El frontend consulta `/health` al abrirse, pero solo muestra el aviso si la respuesta tarda más de 2 segundos.
+- **El grafo se calcula aparte de lo que se dibuja.** Funciones sin React deciden dónde va cada materia y qué líneas forman el hilo elegido, así que se prueban sin abrir un navegador. El componente solo las muestra.
+- **Un solo diseño para dos tamaños.** La grilla de computadora y la de celular son el mismo HTML y el CSS decide qué se ve. Los colores de cada estado están definidos una sola vez, en [`globals.css`](frontend/src/app/globals.css). La paleta usa los azules de la UTN y el amarillo de Ingeniería en Sistemas.
 - **Capas separadas:** Controller → Service → Repository, con DTOs para no exponer las entidades.
 
 ## API
@@ -215,10 +224,10 @@ utn_tracker/
 ├── frontend/                 App en Next.js
 │   └── src/
 │       ├── app/              páginas: login · register · grilla · grafo · asistente
-│       ├── components/       grilla, grafo, tarjetas, modal de edición, panel de progreso, chat
+│       ├── components/       cabecera, resumen, grilla, grafo, ficha de edición, chat
 │       ├── context/          sesión del usuario
 │       ├── hooks/            carga y actualización de materias
-│       ├── lib/api.ts        cliente de la API
+│       ├── lib/              cliente de la API y cálculos con tests: plan, grafo, correlatividades
 │       └── types/            tipos compartidos
 └── docs/                     detalle del asistente y capturas
 ```

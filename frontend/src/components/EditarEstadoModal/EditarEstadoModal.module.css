@@ -1,0 +1,29 @@
+.velo { position: fixed; z-index: 10; inset: 0; display: flex; justify-content: flex-end; background: #00002299; }
+.ficha { width: 420px; overflow-y: auto; padding: 32px 30px; background: #fff; }
+.ficha:focus { outline: none; }
+.ficha h2 { font-size: 25px; line-height: 1.15; }
+.dato { margin-top: 6px; color: var(--texto-suave); }
+
+.opciones { margin: 20px 0; border-top: 1px solid var(--linea); }
+.opciones button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0 12px; font-weight: 500; border-bottom: 1px solid var(--linea); }
+.opciones button:hover { background: #f7f8fa; }
+.opciones button[aria-pressed='true'] { font-weight: 700; background: var(--gris); }
+
+.nota { display: grid; gap: 6px; margin-bottom: 20px; font-weight: 500; }
+.nota input { min-height: 48px; padding: 10px 14px; font-weight: 400; border: 2px solid var(--tinta); border-radius: 4px; }
+
+.atencion { margin-bottom: 20px; padding: 14px 16px; font-size: 15px; background: #ffe9b3; }
+.atencion ul { margin: 8px 0; padding-left: 18px; list-style: disc; }
+.excepcion { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.excepcion input { flex: none; width: 20px; height: 20px; accent-color: var(--azul); }
+
+.correlativas { margin-bottom: 20px; font-size: 15px; }
+.correlativas summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
+.correlativas p { margin-bottom: 8px; }
+
+.botones { display: flex; align-items: center; gap: 20px; }
+
+@media (max-width: 899px) {
+  .velo { align-items: flex-end; }
+  .ficha { width: 100%; max-height: 88dvh; padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); }
+}

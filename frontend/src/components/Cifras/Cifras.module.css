@@ -1,0 +1,17 @@
+.franja { color: #fff; background: var(--azul); }
+/* Las cinco cifras siguen las cinco columnas de la grilla */
+.cifras { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; max-width: var(--ancho); margin: 0 auto; padding: 14px 32px 24px; }
+.cifras div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.cifras dd { font-size: 38px; font-weight: 700; line-height: 1.15; }
+.cifras dd span { font-size: 26px; font-weight: 400; color: #c3cbff; }
+.cifras dt { font-size: 15px; color: #dfe3ff; }
+
+@media (max-width: 899px) {
+  .cifras { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding: 8px 18px 18px; }
+  .cifras div { grid-column: span 2; }
+  .cifras .principal { grid-column: span 3; }
+  .cifras dd { font-size: 21px; }
+  .cifras .principal dd { font-size: 36px; }
+  .cifras .principal span { font-size: 23px; }
+  .cifras dt { font-size: 14px; }
+}

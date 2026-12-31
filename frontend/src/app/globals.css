@@ -1,19 +1,36 @@
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
 
+/* Azul y tinta de la UTN Santa Fe. El amarillo es el que la facultad usa para Ingeniería en Sistemas. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --azul: #000a6f;
+  --tinta: #000044;
+  --amarillo: #f8b000;
+  --celeste: #bfd9ff;
+  --gris: #eef0f4;
+  --texto-suave: #535c74;
+  --linea: #c9cfdd;
+  --foco: #007bff;
+  --ancho: 1320px;
 }
 
-body {
-  min-height: 100vh;
-  background: #060c14;
+body { min-height: 100vh; color: var(--tinta); background: #fff; font-size: 16px; line-height: 1.45; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; text-align: left; cursor: pointer; }
+ul { list-style: none; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* Un solo lugar para los colores de cada estado: los usan la grilla, el grafo y la referencia. */
+[data-estado='APROBADA']   { --fondo: var(--azul);     --letra: #fff;               --borde: var(--azul); }
+[data-estado='REGULAR']    { --fondo: var(--celeste);  --letra: var(--tinta);       --borde: var(--celeste); }
+[data-estado='CURSANDO']   { --fondo: var(--amarillo); --letra: var(--tinta);       --borde: var(--amarillo); }
+[data-estado='DISPONIBLE'] { --fondo: #fff;            --letra: var(--tinta);       --borde: var(--azul); }
+[data-estado='PENDIENTE']  { --fondo: var(--gris);     --letra: var(--texto-suave); --borde: var(--gris); }
+
+.boton {
+  min-height: 46px; padding: 11px 20px; font-weight: 600; text-align: center;
+  color: #fff; background: var(--azul); border-radius: 4px;
 }
-
-/* Scrollbar custom */
-::-webkit-scrollbar       { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #060c14; }
-::-webkit-scrollbar-thumb { background: #1a2a3d; border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: #2d4060; }
-
-button { font-family: inherit; }
-input  { font-family: inherit; }
+.boton:hover { background: var(--tinta); }
+.boton:disabled { color: var(--texto-suave); background: var(--gris); cursor: not-allowed; }
+.enlace { min-height: 44px; padding: 10px 0; text-decoration: underline; text-underline-offset: 3px; }

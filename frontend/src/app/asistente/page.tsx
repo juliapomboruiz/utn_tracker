@@ -1,10 +1,10 @@
-import NavTabs from '@/components/NavTabs/NavTabs';
+import Cabecera from '@/components/Cabecera/Cabecera';
 import ChatAsistente from '@/components/ChatAsistente/ChatAsistente';
 
 export default function AsistentePage() {
   return (
     <>
-      <NavTabs active="asistente" />
+      <Cabecera activa="asistente" />
       <ChatAsistente />
     </>
   );
