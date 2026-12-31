@@ -27,7 +27,14 @@ class JwtServiceTest {
     @DisplayName("lee el token que creó, con la versión de la cuenta")
     void idaYVuelta() {
         assertThat(jwt(SECRETO, AHORA).leer(jwt(SECRETO, AHORA).generar(ANA)))
-                .contains(new JwtService.Sesion("ana@example.com", 3));
+                .contains(new JwtService.Sesion(1L, 3));
+    }
+
+    @Test
+    @DisplayName("no lleva el email: cualquiera que tenga el token puede leer su contenido")
+    void sinDatosPersonales() {
+        String contenido = new String(Decoders.BASE64URL.decode(jwt(SECRETO, AHORA).generar(ANA).split("\\.")[1]));
+        assertThat(contenido).doesNotContain("ana").contains("\"sub\":\"1\"");
     }
 
     @Test
@@ -39,14 +46,16 @@ class JwtServiceTest {
     }
 
     @Test
-    @DisplayName("no acepta uno firmado con otra clave, ni sin firma, ni los de antes, que no traían versión")
+    @DisplayName("no acepta uno firmado con otra clave, ni sin firma, ni los de antes, que no traían versión o llevaban el email")
     void falsos() {
         var servicio = jwt(SECRETO, AHORA);
         Date vence = Date.from(AHORA.plusSeconds(60));
         assertThat(servicio.leer(jwt(OTRO, AHORA).generar(ANA))).isEmpty();
-        assertThat(servicio.leer(Jwts.builder().subject("ana@example.com").claim("version", 3).expiration(vence).compact())).isEmpty();
-        assertThat(servicio.leer(Jwts.builder().subject("ana@example.com").expiration(vence)
-                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRETO))).compact())).isEmpty();
+        assertThat(servicio.leer(Jwts.builder().subject("1").claim("version", 3).expiration(vence).compact())).isEmpty();
+        var clave = Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRETO));
+        assertThat(servicio.leer(Jwts.builder().subject("1").expiration(vence).signWith(clave).compact())).isEmpty();
+        assertThat(servicio.leer(Jwts.builder().subject("ana@example.com").claim("version", 3).expiration(vence)
+                .signWith(clave).compact())).isEmpty();
     }
 
     @ParameterizedTest

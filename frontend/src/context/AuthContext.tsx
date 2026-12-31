@@ -1,35 +1,31 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, ReactNode } from 'react';
 import { borrarConversacion } from '@/lib/conversacion';
 import { pedir, SESION_VENCIDA } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
-  user: string | null;
-  login: (nombre: string) => void;
+  login: () => void;
   logout: () => Promise<void>;
+  olvidar: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
-/**
- * Acá no está el token: vive en una cookie que solo ven el navegador y el servidor.
- * Lo único que se guarda es el nombre, para mostrarlo en la cabecera.
- */
+/** Acá no hay token ni datos de la persona: la sesión es una cookie que solo ven el navegador y el servidor. */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<string | null>(null);
   const router = useRouter();
 
+  /** Deja este navegador sin rastros de la cuenta. */
   const olvidar = useCallback(() => {
     borrarConversacion();
-    localStorage.removeItem('usuario');
     // Carga la página de nuevo, así no queda en memoria ningún dato de la cuenta. proxy.ts borra la cookie
     window.location.assign('/login?salir');
   }, []);
 
   useEffect(() => {
-    setUser(localStorage.getItem('usuario'));
-    // Las versiones anteriores guardaban el token en estos dos lugares
+    // Las versiones anteriores guardaban el nombre y el token
+    localStorage.removeItem('usuario');
     localStorage.removeItem('token');
     document.cookie = 'token=; path=/; max-age=0';
 
@@ -37,10 +33,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESION_VENCIDA, olvidar);
   }, [olvidar]);
 
-  const login = (nombre: string) => {
+  const login = () => {
     borrarConversacion(); // si la sesión anterior venció, nunca se pasó por logout
-    localStorage.setItem('usuario', nombre);
-    setUser(nombre);
     router.push('/grilla');
   };
 
@@ -50,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     olvidar();
   };
 
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ login, logout, olvidar }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

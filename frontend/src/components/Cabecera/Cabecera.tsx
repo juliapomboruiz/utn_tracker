@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import estilos from './Cabecera.module.css';
 
-type Seccion = 'grilla' | 'grafo' | 'asistente';
+type Seccion = 'grilla' | 'grafo' | 'asistente' | 'cuenta';
 
 const SECCIONES: { clave: Seccion; nombre: string }[] = [
   { clave: 'grilla', nombre: 'Materias' },
@@ -14,7 +14,7 @@ const SECCIONES: { clave: Seccion; nombre: string }[] = [
 
 /** En computadora el menú va arriba. En celular, abajo, al alcance del pulgar: es el mismo menú, ubicado con CSS. */
 export default function Cabecera({ activa }: { activa: Seccion }) {
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
   return (
     <header className={estilos.cabecera}>
       <div className={estilos.interior}>
@@ -25,7 +25,7 @@ export default function Cabecera({ activa }: { activa: Seccion }) {
             <Link key={s.clave} href={`/${s.clave}`} prefetch aria-current={s.clave === activa ? 'page' : undefined}>{s.nombre}</Link>
           ))}
         </nav>
-        <span className={estilos.usuario}>{user}</span>
+        <Link href="/cuenta" className={estilos.cuenta} aria-current={activa === 'cuenta' ? 'page' : undefined}>Mi cuenta</Link>
         <button type="button" className={estilos.salir} onClick={logout}>Cerrar sesión</button>
       </div>
     </header>

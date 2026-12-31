@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { LARGO_MINIMO, registrar } from '@/lib/cuenta';
 import Acceso, { AvisoDemora, Campo, ErrorAcceso } from '@/components/Acceso/Acceso';
 
-
 export default function RegisterPage() {
   const { login } = useAuth();
   const [nombre, setNombre] = useState('');
@@ -20,8 +19,8 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      const sesion = await registrar(nombre, email, password);
-      login(sesion.nombre);
+      await registrar(nombre, email, password);
+      login();
     } catch (err) {
       setError((err as Error).message);
       setLoading(false);
@@ -39,6 +38,7 @@ export default function RegisterPage() {
         <button type="submit" className="boton" disabled={loading}>{loading ? 'Creando la cuenta…' : 'Crear cuenta'}</button>
         {loading && <AvisoDemora />}
       </form>
+      <p>Qué guardamos y para qué: <Link href="/privacidad">privacidad</Link></p>
       <p>¿Ya tenés cuenta? <Link href="/login">Iniciá sesión</Link></p>
     </Acceso>
   );

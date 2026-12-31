@@ -102,22 +102,18 @@ class IntegracionTest {
     @Test
     @DisplayName("un alumno se registra, choca con una correlativa, la regulariza y avanza")
     void recorridoDeUnAlumno() throws Exception {
-        String respuesta = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Ana\",\"email\":\"ana@example.com\",\"password\":\"una frase bien larga\"}"))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        String token = respuesta.replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
+        Cookie sesion = sesion(registrar("ana@example.com", "una frase bien larga").andExpect(status().isNoContent()));
 
-        cambiarEstado(token, 1, "APROBADA").andExpect(status().isOk());
-        cambiarEstado(token, 3, "CURSANDO").andExpect(status().isOk());
-        cambiarEstado(token, 10, "CURSANDO").andExpect(status().isConflict())
+        cambiarEstado(sesion, 1, "APROBADA").andExpect(status().isOk());
+        cambiarEstado(sesion, 3, "CURSANDO").andExpect(status().isOk());
+        cambiarEstado(sesion, 10, "CURSANDO").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.faltantes[0].nombre").value("Física I"));
 
-        cambiarEstado(token, 3, "REGULAR").andExpect(status().isOk());
-        cambiarEstado(token, 10, "CURSANDO").andExpect(status().isOk())
+        cambiarEstado(sesion, 3, "REGULAR").andExpect(status().isOk());
+        cambiarEstado(sesion, 10, "CURSANDO").andExpect(status().isOk())
                 .andExpect(jsonPath("$.excepcion").value(false));
 
-        mockMvc.perform(get("/api/progreso").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/progreso").cookie(sesion))
                 .andExpect(jsonPath("$.obligatorias").value(36))
                 .andExpect(jsonPath("$.obligatoriasAprobadas").value(1))
                 .andExpect(jsonPath("$.regulares").value(1))
@@ -129,7 +125,7 @@ class IntegracionTest {
     void registroSeguro() throws Exception {
         registrar("eva@example.com", "x").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("La contraseña tiene que tener al menos 15 caracteres. Puede ser una frase."));
-        registrar("Eva@Example.com", "una frase bien larga\",\"rol\":\"ADMIN").andExpect(status().isOk());
+        registrar("Eva@Example.com", "una frase bien larga\",\"rol\":\"ADMIN").andExpect(status().isNoContent());
         registrar("eva@example.com", "una frase bien larga").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("El email ya está registrado"));
 
@@ -140,7 +136,7 @@ class IntegracionTest {
     @Test
     @DisplayName("después de 5 contraseñas malas, ni la correcta entra hasta que pase la espera")
     void fuerzaBruta() throws Exception {
-        registrar("ivo@example.com", "una frase bien larga").andExpect(status().isOk());
+        registrar("ivo@example.com", "una frase bien larga").andExpect(status().isNoContent());
         for (int i = 0; i < 5; i++) entrar("ivo@example.com", "mala" + i).andExpect(status().isUnauthorized());
 
         entrar("ivo@example.com", "una frase bien larga").andExpect(status().isTooManyRequests());
@@ -150,8 +146,8 @@ class IntegracionTest {
     @DisplayName("la cookie alcanza para entrar, y al cerrar sesión una copia del token deja de servir")
     void cerrarSesion() throws Exception {
         registrar("pia@example.com", "una frase bien larga");
-        Cookie celular = entrar("pia@example.com", "una frase bien larga").andReturn().getResponse().getCookie("__Host-sesion");
-        Cookie compu = entrar("pia@example.com", "una frase bien larga").andReturn().getResponse().getCookie("__Host-sesion");
+        Cookie celular = sesion(entrar("pia@example.com", "una frase bien larga"));
+        Cookie compu = sesion(entrar("pia@example.com", "una frase bien larga"));
         mockMvc.perform(get("/api/progreso").cookie(compu)).andExpect(status().isOk());
 
         mockMvc.perform(post("/api/auth/logout").cookie(compu)).andExpect(status().isNoContent())
@@ -159,14 +155,53 @@ class IntegracionTest {
 
         mockMvc.perform(get("/api/progreso").cookie(compu)).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/progreso").cookie(celular)).andExpect(status().isUnauthorized());
-        entrar("pia@example.com", "una frase bien larga").andExpect(status().isOk());
+        entrar("pia@example.com", "una frase bien larga").andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("cambiar la contraseña pide la actual, cierra las otras sesiones y deja abierta esta")
+    void cambiarContrasena() throws Exception {
+        Cookie otra = sesion(registrar("teo@example.com", "una frase bien larga"));
+        Cookie esta = sesion(entrar("teo@example.com", "una frase bien larga"));
+
+        cambiarContrasena(esta, "no es esta", "otra frase bien larga").andExpect(status().isForbidden());
+        cambiarContrasena(esta, "una frase bien larga", "corta").andExpect(status().isBadRequest());
+        Cookie nueva = sesion(cambiarContrasena(esta, "una frase bien larga", "otra frase bien larga")
+                .andExpect(status().isNoContent()));
+
+        mockMvc.perform(get("/api/cuenta").cookie(nueva)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("teo@example.com"));
+        mockMvc.perform(get("/api/cuenta").cookie(esta)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/cuenta").cookie(otra)).andExpect(status().isUnauthorized());
+        entrar("teo@example.com", "una frase bien larga").andExpect(status().isUnauthorized());
+        entrar("teo@example.com", "otra frase bien larga").andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("borrar la cuenta pide la contraseña y no deja nada, sin tocar las demás")
+    void borrarCuenta() throws Exception {
+        registrar("vecina@example.com", "una frase bien larga");
+        Cookie sesion = sesion(registrar("fede@example.com", "una frase bien larga"));
+        long id = idDe("fede@example.com");
+        usoAsistente.sumarPregunta("fede@example.com", LocalDate.of(2027, 1, 16), 5);
+
+        borrarCuenta(sesion, "no es esta").andExpect(status().isForbidden());
+        assertThat(filasDe(id)).isEqualTo(1 + 61 + 1); // la cuenta, sus materias y un día de asistente
+        borrarCuenta(sesion, "una frase bien larga").andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge("__Host-sesion", 0));
+
+        assertThat(filasDe(id)).isZero();
+        assertThat(filasDe(idDe("vecina@example.com"))).isEqualTo(1 + 61);
+        registrar("fede@example.com", "una frase bien larga").andExpect(status().isNoContent());
+        // Una copia de la sesión anterior no abre la cuenta nueva, aunque tenga el mismo email
+        mockMvc.perform(get("/api/cuenta").cookie(sesion)).andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("la cookie se ignora si el pedido lo disparó otra página")
     void pedidoDeOtroSitio() throws Exception {
         registrar("sol@example.com", "una frase bien larga");
-        Cookie sesion = entrar("sol@example.com", "una frase bien larga").andReturn().getResponse().getCookie("__Host-sesion");
+        Cookie sesion = sesion(entrar("sol@example.com", "una frase bien larga"));
 
         mockMvc.perform(get("/api/progreso").cookie(sesion).header("Sec-Fetch-Site", "same-origin")).andExpect(status().isOk());
         mockMvc.perform(get("/api/progreso").cookie(sesion).header("Sec-Fetch-Site", "cross-site")).andExpect(status().isUnauthorized());
@@ -248,9 +283,35 @@ class IntegracionTest {
                 .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password)));
     }
 
-    private ResultActions cambiarEstado(String token, int materia, String estado) throws Exception {
+    private static Cookie sesion(ResultActions respuesta) {
+        return respuesta.andReturn().getResponse().getCookie("__Host-sesion");
+    }
+
+    private ResultActions cambiarContrasena(Cookie sesion, String actual, String nueva) throws Exception {
+        return mockMvc.perform(put("/api/cuenta/contrasena").cookie(sesion).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"actual\":\"%s\",\"nueva\":\"%s\"}".formatted(actual, nueva)));
+    }
+
+    private ResultActions borrarCuenta(Cookie sesion, String password) throws Exception {
+        return mockMvc.perform(post("/api/cuenta/borrar").cookie(sesion).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"password\":\"%s\"}".formatted(password)));
+    }
+
+    private long idDe(String email) {
+        return jdbc.sql("SELECT id FROM usuario WHERE email = :email").param("email", email).query(Long.class).single();
+    }
+
+    private int filasDe(long usuarioId) {
+        return jdbc.sql("""
+                SELECT (SELECT count(*) FROM usuario WHERE id = :id)
+                     + (SELECT count(*) FROM materia_estado WHERE usuario_id = :id)
+                     + (SELECT count(*) FROM uso_asistente WHERE usuario_id = :id)
+                """).param("id", usuarioId).query(Integer.class).single();
+    }
+
+    private ResultActions cambiarEstado(Cookie sesion, int materia, String estado) throws Exception {
         return mockMvc.perform(put("/api/materias/{id}/estado", materia)
-                .header("Authorization", "Bearer " + token)
+                .cookie(sesion)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"estado\":\"%s\"}".formatted(estado)));
     }

@@ -18,8 +18,8 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const sesion = await entrar(email, password);
-      login(sesion.nombre);
+      await entrar(email, password);
+      login();
     } catch (err) {
       setError((err as Error).message);
       setLoading(false);

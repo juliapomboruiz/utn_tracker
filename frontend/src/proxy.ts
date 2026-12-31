@@ -3,7 +3,8 @@ import type { NextRequest } from 'next/server';
 
 /** La crea el backend al entrar. Acá solo se mira si está: quien decide si vale es el backend. */
 const COOKIE = '__Host-sesion';
-const PUBLICAS = ['/login', '/register'];
+const DE_INGRESO = ['/login', '/register'];
+const PARA_TODOS = ['/privacidad'];
 
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
@@ -16,9 +17,9 @@ export function proxy(request: NextRequest) {
     return respuesta;
   }
   if (pathname === '/') return NextResponse.redirect(new URL(haySesion ? '/grilla' : '/login', request.url));
-  if (PUBLICAS.includes(pathname)) {
+  if (DE_INGRESO.includes(pathname)) {
     if (haySesion) return NextResponse.redirect(new URL('/grilla', request.url));
-  } else if (!haySesion) {
+  } else if (!haySesion && !PARA_TODOS.includes(pathname)) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 

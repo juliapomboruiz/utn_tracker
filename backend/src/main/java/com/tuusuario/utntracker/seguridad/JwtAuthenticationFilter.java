@@ -1,16 +1,14 @@
 package com.tuusuario.utntracker.seguridad;
 
-import com.tuusuario.utntracker.service.UserDetailsServiceImpl;
+import com.tuusuario.utntracker.repository.UsuarioRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -22,10 +20,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final String BEARER = "Bearer ";
-
     private final JwtService jwtService;
-    private final UserDetailsServiceImpl userDetailsService;
+    private final UsuarioRepository usuarioRepository;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest pedido, @NonNull HttpServletResponse respuesta,
@@ -37,10 +33,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private static Optional<String> token(HttpServletRequest pedido) {
-        String encabezado = pedido.getHeader(HttpHeaders.AUTHORIZATION);
-        if (encabezado != null && encabezado.startsWith(BEARER)) {
-            return Optional.of(encabezado.substring(BEARER.length()));
-        }
         return vieneDeOtroSitio(pedido) ? Optional.empty() : CookieDeSesion.leer(pedido);
     }
 
@@ -54,11 +46,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private Optional<UsuarioAutenticado> cuentaVigente(JwtService.Sesion sesion) {
-        try {
-            return Optional.of(userDetailsService.loadUserByUsername(sesion.email()))
-                    .filter(cuenta -> cuenta.versionSesion() == sesion.version());
-        } catch (UsernameNotFoundException e) {
-            return Optional.empty(); // la cuenta ya no existe
-        }
+        return usuarioRepository.findById(sesion.usuarioId()).map(UsuarioAutenticado::new)
+                .filter(cuenta -> cuenta.versionSesion() == sesion.version());
     }
 }

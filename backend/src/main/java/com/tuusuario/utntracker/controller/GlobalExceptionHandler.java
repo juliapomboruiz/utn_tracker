@@ -4,6 +4,7 @@ import com.tuusuario.utntracker.asistente.AsistenteNoDisponibleException;
 import com.tuusuario.utntracker.asistente.LimiteAlcanzadoException;
 import com.tuusuario.utntracker.seguridad.ContrasenaInvalidaException;
 import com.tuusuario.utntracker.seguridad.DemasiadosIntentosException;
+import com.tuusuario.utntracker.service.ContrasenaActualIncorrectaException;
 import com.tuusuario.utntracker.service.CorrelatividadesPendientesException;
 import com.tuusuario.utntracker.service.EmailRegistradoException;
 import jakarta.persistence.EntityNotFoundException;
@@ -64,6 +65,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
             .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getSegundos()))
             .body(Map.of("error", ex.getMessage()));
+    }
+
+    /** 403 y no 401: la sesión es válida, lo que falla es la confirmación. */
+    @ExceptionHandler(ContrasenaActualIncorrectaException.class)
+    public ResponseEntity<Map<String, String>> handleConfirmacion(ContrasenaActualIncorrectaException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", ex.getMessage()));
     }
 
     @ExceptionHandler({ContrasenaInvalidaException.class, EmailRegistradoException.class})

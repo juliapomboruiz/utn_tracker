@@ -31,4 +31,8 @@ public interface MateriaEstadoRepository extends JpaRepository<MateriaEstado, Lo
             SELECT :usuarioId, m.id, 'PENDIENTE' FROM materia m
             """, nativeQuery = true)
     int inicializarEstados(@Param("usuarioId") Long usuarioId);
+
+    @Modifying
+    @Query("DELETE FROM MateriaEstado me WHERE me.usuario.id = :usuarioId")
+    void borrarDelUsuario(@Param("usuarioId") Long usuarioId);
 }

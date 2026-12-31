@@ -3,6 +3,7 @@ package com.tuusuario.utntracker.controller;
 import com.tuusuario.utntracker.asistente.AsistenteNoDisponibleException;
 import com.tuusuario.utntracker.asistente.AsistenteService;
 import com.tuusuario.utntracker.asistente.LimiteAlcanzadoException;
+import com.tuusuario.utntracker.repository.UsuarioRepository;
 import com.tuusuario.utntracker.seguridad.JwtService;
 import com.tuusuario.utntracker.config.SecurityConfig;
 import com.tuusuario.utntracker.dto.FuenteDTO;
@@ -38,7 +39,8 @@ class AsistenteControllerTest {
 
     @MockitoBean AsistenteService asistenteService;
     @MockitoBean JwtService jwtService;                         // los necesita el filtro JWT
-    @MockitoBean UserDetailsServiceImpl userDetailsService;
+    @MockitoBean UsuarioRepository usuarioRepository;
+    @MockitoBean UserDetailsServiceImpl userDetailsService;    // y este, SecurityConfig
 
     @Test
     @WithMockUser("alumno@utn.edu.ar")

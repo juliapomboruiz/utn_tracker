@@ -1,5 +1,6 @@
 package com.tuusuario.utntracker.controller;
 
+import com.tuusuario.utntracker.repository.UsuarioRepository;
 import com.tuusuario.utntracker.seguridad.JwtService;
 import com.tuusuario.utntracker.config.SecurityConfig;
 import com.tuusuario.utntracker.domain.enums.Estado;
@@ -34,7 +35,8 @@ class MateriaControllerTest {
 
     @MockitoBean MateriaService materiaService;
     @MockitoBean JwtService jwtService;                         // los necesita el filtro JWT
-    @MockitoBean UserDetailsServiceImpl userDetailsService;
+    @MockitoBean UsuarioRepository usuarioRepository;
+    @MockitoBean UserDetailsServiceImpl userDetailsService;    // y este, SecurityConfig
 
     @Test
     @WithMockUser("alumno@utn.edu.ar")
