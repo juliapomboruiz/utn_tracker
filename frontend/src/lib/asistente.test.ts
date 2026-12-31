@@ -9,12 +9,12 @@ describe('preguntarAsistente', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal('localStorage', { getItem: () => 'un-token' });
+    vi.stubGlobal('window', new EventTarget());
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('manda la pregunta y lo anterior, con la sesión en el encabezado', async () => {
+  it('manda la pregunta y lo anterior', async () => {
     const anteriores = [{ pregunta: '¿Puedo cursar Física II?', respuesta: 'No.' }];
     const fuentes = [{ titulo: 'Ordenanza 1549, punto 7.1.2', url: 'https://example.com/1549.pdf' }];
     fetchMock.mockResolvedValue(respuesta(200, { respuesta: 'Física II', fuentes, preguntasRestantes: 19 }));
@@ -24,7 +24,6 @@ describe('preguntarAsistente', () => {
 
     const [url, opciones] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/api\/asistente$/);
-    expect(opciones.headers.Authorization).toBe('Bearer un-token');
     expect(JSON.parse(opciones.body)).toEqual({ pregunta: '¿y para rendirla?', anteriores });
   });
 
@@ -34,7 +33,7 @@ describe('preguntarAsistente', () => {
   });
 
   it('avisa si la sesión venció', async () => {
-    fetchMock.mockResolvedValue(new Response(null, { status: 403 }));
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
     await expect(preguntarAsistente('Hola', [])).rejects.toThrow('Tu sesión venció');
   });
 
