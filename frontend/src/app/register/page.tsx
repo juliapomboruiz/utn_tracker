@@ -21,7 +21,7 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       const sesion = await registrar(nombre, email, password);
-      login(sesion.token, sesion.nombre);
+      login(sesion.nombre);
     } catch (err) {
       setError((err as Error).message);
       setLoading(false);

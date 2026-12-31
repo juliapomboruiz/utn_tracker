@@ -1,8 +1,8 @@
-import { API_BASE } from './api';
+import { pedir } from './api';
 
 export const LARGO_MINIMO = 15;
 
-export interface Sesion { token: string; nombre: string; }
+export interface Sesion { nombre: string; }
 
 const SIN_CONEXION = 'No pudimos conectarnos con el servidor. Revisá tu conexión y probá de nuevo.';
 
@@ -16,11 +16,7 @@ export const registrar = (nombre: string, email: string, password: string) =>
 async function enviar(ruta: string, datos: object, errorGeneral: string): Promise<Sesion> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/api/auth/${ruta}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(datos),
-    });
+    res = await pedir(`/auth/${ruta}`, { method: 'POST', body: datos });
   } catch {
     throw new Error(SIN_CONEXION);
   }

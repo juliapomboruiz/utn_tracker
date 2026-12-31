@@ -1,4 +1,4 @@
-import { API_BASE } from './api';
+import { pedir } from './api';
 
 export const MAXIMO_CARACTERES = 500;
 
@@ -20,22 +20,13 @@ const ERROR_GENERAL = 'No pudimos obtener una respuesta. Probá de nuevo en un r
 export async function preguntarAsistente(pregunta: string, anteriores: Intercambio[]): Promise<RespuestaAsistente> {
   let res: Response;
   try {
-    res = await fetch(`${API_BASE}/api/asistente`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('token') ?? ''}`,
-      },
-      body: JSON.stringify({ pregunta, anteriores }),
-    });
+    res = await pedir('/asistente', { method: 'POST', body: { pregunta, anteriores } });
   } catch {
     throw new Error('No pudimos conectarnos con el servidor. Revisá tu conexión y probá de nuevo.');
   }
 
   if (res.ok) return res.json();
-  if (res.status === 401 || res.status === 403) {
-    throw new Error('Tu sesión venció. Cerrá sesión y volvé a entrar.');
-  }
+  if (res.status === 401) throw new Error('Tu sesión venció. Volvé a entrar.');
   // 429 (sin preguntas) y 503 (no disponible) traen un mensaje pensado para el alumno
   const cuerpo = await res.json().catch(() => null);
   throw new Error(cuerpo?.error ?? ERROR_GENERAL);

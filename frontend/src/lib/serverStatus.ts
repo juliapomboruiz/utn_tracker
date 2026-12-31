@@ -1,5 +1,3 @@
-import { API_BASE } from '@/lib/api';
-
 interface Opciones {
   /** Cuánto esperar cada intento antes de cortarlo. */
   timeoutMs?: number;
@@ -21,10 +19,10 @@ async function responde(timeoutMs: number): Promise<boolean> {
   const control = new AbortController();
   const timer = setTimeout(() => control.abort(), timeoutMs);
   try {
-    const res = await fetch(`${API_BASE}/health`, { cache: 'no-store', signal: control.signal });
+    const res = await fetch('/health', { cache: 'no-store', signal: control.signal });
     return res.status < 500;
   } catch {
-    return false; // sin conexión, bloqueado por CORS (página de espera de Render) o timeout
+    return false; // sin conexión o timeout
   } finally {
     clearTimeout(timer);
   }

@@ -21,7 +21,8 @@ export default function Cabecera({ activa }: { activa: Seccion }) {
         <span className={estilos.marca}>UTN Tracker</span>
         <nav className={estilos.menu} aria-label="Secciones">
           {SECCIONES.map(s => (
-            <Link key={s.clave} href={`/${s.clave}`} aria-current={s.clave === activa ? 'page' : undefined}>{s.nombre}</Link>
+            // prefetch: sin esto, Next pediría cada sección al servidor recién al hacer clic
+            <Link key={s.clave} href={`/${s.clave}`} prefetch aria-current={s.clave === activa ? 'page' : undefined}>{s.nombre}</Link>
           ))}
         </nav>
         <span className={estilos.usuario}>{user}</span>
