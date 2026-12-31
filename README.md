@@ -149,6 +149,13 @@ El detalle de la búsqueda, la evaluación y cada error corregido está en [Cóm
 - **Un solo diseño para dos tamaños.** La grilla de computadora y la de celular son el mismo HTML y el CSS decide qué se ve. Los colores de cada estado están definidos una sola vez, en [`globals.css`](frontend/src/app/globals.css). La paleta usa los azules de la UTN y el amarillo de Ingeniería en Sistemas.
 - **Capas separadas:** Controller → Service → Repository, con DTOs para no exponer las entidades.
 
+### Seguridad
+
+- **Límite de intentos al iniciar sesión.** Después de 5 contraseñas malas hay que esperar un minuto, y cada intento nuevo duplica la espera hasta 15 minutos. Se cuenta por cuenta y por conexión, y el intento se registra *antes* de revisar la contraseña: si no, muchos pedidos simultáneos pasarían todos juntos. Los contadores están en memoria porque hay una sola instancia.
+- **Contraseñas largas en vez de complicadas.** Se piden 15 caracteres, como recomiendan [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) y NIST cuando no hay un segundo factor, y se guardan con BCrypt. Las que ya se filtraron en otros sitios se rechazan consultando [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords), que recibe solo 5 caracteres de la huella, nunca la contraseña.
+- **El login no revela quién tiene cuenta:** email inexistente y contraseña equivocada responden lo mismo.
+- **Los logs no guardan datos personales.** El driver de PostgreSQL repite en sus errores la fila que falló; esa parte está desactivada.
+
 ## API
 
 Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabezado `Authorization: Bearer <token>`.
@@ -156,8 +163,8 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabeza
 | Método | Endpoint | Descripción |
 |---|---|---|
 | `GET` | `/health` | Estado del backend y de la base. `200` si responden, `503` si la base no está disponible. |
-| `POST` | `/api/auth/register` | Crea la cuenta e inicializa el plan. Devuelve un JWT. |
-| `POST` | `/api/auth/login` | Inicia sesión. Devuelve un JWT. |
+| `POST` | `/api/auth/register` | Crea la cuenta e inicializa el plan. Devuelve un JWT. `400` si algún dato no es válido. |
+| `POST` | `/api/auth/login` | Inicia sesión. Devuelve un JWT. `401` si los datos no coinciden, `429` si hubo demasiados intentos. |
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
 | `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
 | `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, horas de electivas y promedio. |
@@ -219,7 +226,7 @@ utn_tracker/
 ├── backend/                  API REST en Spring Boot
 │   ├── Dockerfile
 │   └── src/
-│       ├── main/java/…       asistente · config · controller · documentos · domain · dto · repository · service
+│       ├── main/java/…       asistente · config · controller · documentos · domain · dto · repository · seguridad · service
 │       ├── main/resources/   application.properties · db/migration/ · documentos/ · prompts/
 │       └── test/java/…       tests unitarios y de integración
 ├── frontend/                 App en Next.js
