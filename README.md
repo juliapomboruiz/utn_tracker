@@ -144,6 +144,7 @@ El detalle de la búsqueda, la evaluación y cada error corregido está en [Cóm
 - **Disponibilidad con planes gratuitos.** Render apaga el backend tras 15 minutos sin tráfico y Supabase pausa la base si tiene poca actividad en 7 días. Un [workflow de GitHub Actions](.github/workflows/keep-alive.yml) llama a `/health` tres veces por día, y ese endpoint hace una consulta real a una tabla. Si la base no responde devuelve `503`, el workflow falla y GitHub avisa por mail.
 - **Arranque del backend en un tercio del tiempo.** Render gratuito da 0,1 de CPU y la app tardaba 145 segundos en despertar. Casi todo se iba en cargar y compilar clases, así que el [`Dockerfile`](backend/Dockerfile) levanta la app una vez al construir la imagen y guarda las clases ya procesadas (AppCDS). Además limita el compilador JIT a su primer nivel: se resigna velocidad máxima, que acá no pesa porque la app pasa el tiempo esperando a la base y a Gemini. Con un contenedor local de 0,1 de CPU, el arranque bajó de unos 200 a unos 59 segundos.
 - **Aviso de arranque sin demorar a nadie.** El frontend consulta `/health` al abrirse, pero solo muestra el aviso si la respuesta tarda más de 2 segundos.
+- **Las materias se piden una sola vez.** Las secciones comparten un layout de Next.js que se conserva al navegar y guarda las materias en un contexto de React. Así, pasar de la grilla al grafo no espera al servidor, y un cambio hecho en una sección se ve en la otra. Al cerrar sesión se descartan.
 - **El grafo se calcula aparte de lo que se dibuja.** Funciones sin React deciden dónde va cada materia y qué líneas forman el hilo elegido, así que se prueban sin abrir un navegador. El componente solo las muestra.
 - **Un solo diseño para dos tamaños.** La grilla de computadora y la de celular son el mismo HTML y el CSS decide qué se ve. Los colores de cada estado están definidos una sola vez, en [`globals.css`](frontend/src/app/globals.css). La paleta usa los azules de la UTN y el amarillo de Ingeniería en Sistemas.
 - **Capas separadas:** Controller → Service → Repository, con DTOs para no exponer las entidades.
@@ -225,8 +226,7 @@ utn_tracker/
 │   └── src/
 │       ├── app/              páginas: login · register · grilla · grafo · asistente
 │       ├── components/       cabecera, resumen, grilla, grafo, ficha de edición, chat
-│       ├── context/          sesión del usuario
-│       ├── hooks/            carga y actualización de materias
+│       ├── context/          sesión del usuario y materias compartidas entre secciones
 │       ├── lib/              cliente de la API y cálculos con tests: plan, grafo, correlatividades
 │       └── types/            tipos compartidos
 └── docs/                     detalle del asistente y capturas

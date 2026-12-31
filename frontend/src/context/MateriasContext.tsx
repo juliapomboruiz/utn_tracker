@@ -1,11 +1,30 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { Materia, EstadoVisual, UpdateEstadoPayload } from '@/types';
 import { fetchMaterias as apiFetchMaterias, updateEstadoMateria } from '@/lib/api';
 import { getEstadoVisual as calcularEstadoVisual } from '@/lib/correlatividades';
 
-export function useMaterias() {
+type Materias = ReturnType<typeof useCargarMaterias>;
+
+const MateriasContext = createContext<Materias | null>(null);
+
+/**
+ * Las materias se piden una sola vez y las comparten todas las secciones. Antes cada una
+ * las volvía a pedir al abrirse, y cambiar de sección mostraba otra vez "Cargando".
+ * Vive en el layout de (secciones): al cerrar sesión se desmonta y los datos no pasan a otra cuenta.
+ */
+export function MateriasProvider({ children }: { children: ReactNode }) {
+  return <MateriasContext.Provider value={useCargarMaterias()}>{children}</MateriasContext.Provider>;
+}
+
+export function useMaterias(): Materias {
+  const materias = useContext(MateriasContext);
+  if (!materias) throw new Error('useMaterias se usa dentro de MateriasProvider');
+  return materias;
+}
+
+function useCargarMaterias() {
   const [materias, setMaterias] = useState<Materia[]>([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState<string | null>(null);
