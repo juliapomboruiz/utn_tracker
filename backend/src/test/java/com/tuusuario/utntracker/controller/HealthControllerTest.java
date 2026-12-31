@@ -1,6 +1,6 @@
 package com.tuusuario.utntracker.controller;
 
-import com.tuusuario.utntracker.config.JwtService;
+import com.tuusuario.utntracker.seguridad.JwtService;
 import com.tuusuario.utntracker.config.SecurityConfig;
 import com.tuusuario.utntracker.service.HealthService;
 import com.tuusuario.utntracker.service.UserDetailsServiceImpl;
@@ -51,6 +51,6 @@ class HealthControllerTest {
     @Test
     @DisplayName("abrir /health no abre el resto de la API")
     void otrosEndpoints_siguenProtegidos() throws Exception {
-        mockMvc.perform(get("/api/materias")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/materias")).andExpect(status().isUnauthorized());
     }
 }

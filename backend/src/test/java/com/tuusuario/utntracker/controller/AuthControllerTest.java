@@ -1,11 +1,11 @@
 package com.tuusuario.utntracker.controller;
 
-import com.tuusuario.utntracker.config.JwtService;
+import com.tuusuario.utntracker.seguridad.JwtService;
 import com.tuusuario.utntracker.config.SecurityConfig;
-import com.tuusuario.utntracker.domain.Usuario;
 import com.tuusuario.utntracker.repository.UsuarioRepository;
 import com.tuusuario.utntracker.seguridad.DemasiadosIntentosException;
 import com.tuusuario.utntracker.seguridad.LimiteDeIntentos;
+import com.tuusuario.utntracker.seguridad.UsuarioAutenticado;
 import com.tuusuario.utntracker.service.CuentaService;
 import com.tuusuario.utntracker.service.UserDetailsServiceImpl;
 import org.junit.jupiter.api.DisplayName;
@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -23,8 +22,9 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -46,11 +46,14 @@ class AuthControllerTest {
     @DisplayName("entra con el email en mayúsculas, y el límite se entera de que la contraseña era correcta")
     void entrar() throws Exception {
         existeAna();
-        when(jwtService.generateToken(any())).thenReturn("un-token");
+        when(jwtService.generar(any())).thenReturn("un-token");
 
         entrar(" Ana@Example.com ", "la frase correcta")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value("un-token"));
+                .andExpect(jsonPath("$.token").value("un-token"))
+                .andExpect(cookie().value("__Host-sesion", "un-token"))
+                .andExpect(header().string("Set-Cookie", allOf(
+                        containsString("HttpOnly"), containsString("Secure"), containsString("SameSite=Lax"))));
 
         verify(limite).entro("ana@example.com", "203.0.113.7");
     }
@@ -101,12 +104,8 @@ class AuthControllerTest {
     }
 
     private void existeAna() {
-        var ana = new Usuario();
-        ana.setEmail("ana@example.com");
-        ana.setNombre("Ana");
-        when(usuarioRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(ana));
-        when(userDetailsService.loadUserByUsername("ana@example.com")).thenAnswer(i -> new User(
-                "ana@example.com", new BCryptPasswordEncoder().encode("la frase correcta"), List.of()));
+        when(userDetailsService.loadUserByUsername("ana@example.com")).thenAnswer(i -> new UsuarioAutenticado(
+                1L, "ana@example.com", "Ana", new BCryptPasswordEncoder().encode("la frase correcta"), 0));
     }
 
     private ResultActions entrar(String email, String password) throws Exception {

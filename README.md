@@ -133,7 +133,7 @@ El detalle de la búsqueda, la evaluación y cada error corregido está en [Cóm
 
 ### Algunas decisiones técnicas
 
-- **Autenticación sin estado** con JWT: el backend no guarda sesiones y cada pedido viaja con su token.
+- **Sesiones con JWT que se pueden anular.** El token lleva el número de versión que tenía la cuenta al entrar, y el backend lo compara en cada pedido. Cerrar sesión suma uno en la base, y todos los tokens anteriores dejan de valer en el acto. No cuesta una consulta más: la cuenta ya se leía para saber quién hace el pedido.
 - **Registro transaccional y en una sola consulta.** Al crear la cuenta, el estado inicial de todas las materias se inserta con un único `INSERT … SELECT`, dentro de la misma transacción que el usuario: o se guarda todo, o nada.
 - **La regla de correlatividades no toca la base.** `CorrelatividadService` recibe la materia y los estados del alumno, y devuelve qué falta. Al no depender de nada, se prueba sin mocks y la puede usar cualquier otro servicio.
 - **El plan completo está bajo test.** Un test compara el plan que carga la app con una [tabla de referencia](backend/src/test/resources/plan-2023.csv), y otro recorre cada correlativa y comprueba que alcance con ella para habilitar o bloquear la materia.
@@ -154,17 +154,19 @@ El detalle de la búsqueda, la evaluación y cada error corregido está en [Cóm
 - **Límite de intentos al iniciar sesión.** Después de 5 contraseñas malas hay que esperar un minuto, y cada intento nuevo duplica la espera hasta 15 minutos. Se cuenta por cuenta y por conexión, y el intento se registra *antes* de revisar la contraseña: si no, muchos pedidos simultáneos pasarían todos juntos. Los contadores están en memoria porque hay una sola instancia.
 - **Contraseñas largas en vez de complicadas.** Se piden 15 caracteres, como recomiendan [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) y NIST cuando no hay un segundo factor, y se guardan con BCrypt. Las que ya se filtraron en otros sitios se rechazan consultando [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords), que recibe solo 5 caracteres de la huella, nunca la contraseña.
 - **El login no revela quién tiene cuenta:** email inexistente y contraseña equivocada responden lo mismo.
+- **La sesión viaja en una cookie que JavaScript no puede leer** (`HttpOnly`), que solo va por HTTPS y que el navegador no manda desde otros sitios (`SameSite`). Como segunda traba contra pedidos falsificados (CSRF), el backend la ignora si `Sec-Fetch-Site` dice que el pedido lo disparó otra página.
 - **Los logs no guardan datos personales.** El driver de PostgreSQL repite en sus errores la fila que falló; esa parte está desactivada.
 
 ## API
 
-Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabezado `Authorization: Bearer <token>`.
+Todos los endpoints, salvo `/health` y los de `/api/auth`, necesitan una sesión: la cookie `__Host-sesion` o el encabezado `Authorization: Bearer <token>`. Sin sesión responden `401`.
 
 | Método | Endpoint | Descripción |
 |---|---|---|
 | `GET` | `/health` | Estado del backend y de la base. `200` si responden, `503` si la base no está disponible. |
 | `POST` | `/api/auth/register` | Crea la cuenta e inicializa el plan. Devuelve un JWT. `400` si algún dato no es válido. |
 | `POST` | `/api/auth/login` | Inicia sesión. Devuelve un JWT. `401` si los datos no coinciden, `429` si hubo demasiados intentos. |
+| `POST` | `/api/auth/logout` | Cierra la sesión en todos los dispositivos y borra la cookie. |
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
 | `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
 | `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, horas de electivas y promedio. |

@@ -3,7 +3,7 @@ package com.tuusuario.utntracker.controller;
 import com.tuusuario.utntracker.asistente.AsistenteNoDisponibleException;
 import com.tuusuario.utntracker.asistente.AsistenteService;
 import com.tuusuario.utntracker.asistente.LimiteAlcanzadoException;
-import com.tuusuario.utntracker.config.JwtService;
+import com.tuusuario.utntracker.seguridad.JwtService;
 import com.tuusuario.utntracker.config.SecurityConfig;
 import com.tuusuario.utntracker.dto.FuenteDTO;
 import com.tuusuario.utntracker.dto.IntercambioDTO;
@@ -111,7 +111,7 @@ class AsistenteControllerTest {
     @Test
     @DisplayName("sin sesión no se puede preguntar")
     void sinSesion() throws Exception {
-        preguntar("Hola").andExpect(status().isForbidden());
+        preguntar("Hola").andExpect(status().isUnauthorized());
         verifyNoInteractions(asistenteService);
     }
 

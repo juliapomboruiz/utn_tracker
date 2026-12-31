@@ -1,6 +1,6 @@
 package com.tuusuario.utntracker.controller;
 
-import com.tuusuario.utntracker.config.JwtService;
+import com.tuusuario.utntracker.seguridad.JwtService;
 import com.tuusuario.utntracker.config.SecurityConfig;
 import com.tuusuario.utntracker.domain.enums.Estado;
 import com.tuusuario.utntracker.service.CorrelatividadesPendientesException;
