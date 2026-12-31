@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
-import { API_BASE } from '@/lib/api';
+import { LARGO_MINIMO, registrar } from '@/lib/cuenta';
 import Acceso, { AvisoDemora, Campo, ErrorAcceso } from '@/components/Acceso/Acceso';
 
 
@@ -20,19 +20,10 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, email, password }),
-      });
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || 'No se pudo crear la cuenta. Probá de nuevo.');
-      }
-      const data = await res.json();
-      login(data.token, data.nombre);
-    } catch (err: any) {
-      setError(err.message || 'No se pudo crear la cuenta. Probá de nuevo.');
+      const sesion = await registrar(nombre, email, password);
+      login(sesion.token, sesion.nombre);
+    } catch (err) {
+      setError((err as Error).message);
       setLoading(false);
     }
   };
@@ -43,7 +34,8 @@ export default function RegisterPage() {
         <ErrorAcceso mensaje={error} />
         <Campo nombre="Nombre" tipo="text" completar="name" valor={nombre} onCambio={setNombre} />
         <Campo nombre="Email" tipo="email" completar="email" valor={email} onCambio={setEmail} />
-        <Campo nombre="Contraseña" tipo="password" completar="new-password" valor={password} onCambio={setPassword} />
+        <Campo nombre="Contraseña" tipo="password" completar="new-password" valor={password} onCambio={setPassword}
+          minimo={LARGO_MINIMO} ayuda={`Al menos ${LARGO_MINIMO} caracteres. Puede ser una frase fácil de recordar.`} />
         <button type="submit" className="boton" disabled={loading}>{loading ? 'Creando la cuenta…' : 'Crear cuenta'}</button>
         {loading && <AvisoDemora />}
       </form>
