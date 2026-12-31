@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   borrarConversacion(); // si la sesión anterior venció, nunca se pasó por logout
   localStorage.setItem('token', newToken);
   localStorage.setItem('usuario', newUser);
-  // Guardamos en cookie para que el middleware pueda leerlo
+  // Guardamos en cookie para que proxy.ts pueda leerlo
   document.cookie = `token=${newToken}; path=/; max-age=86400; SameSite=Lax`;
   setToken(newToken);
   setUser(newUser);
