@@ -1,0 +1,25 @@
+# Una vez por mes, un PR por grupo con las versiones nuevas. Los arreglos de seguridad no esperan:
+# llegan apenas se publican, si las alertas de Dependabot están activadas en el repo.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: { interval: monthly }
+    groups:
+      backend: { patterns: ['*'], update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: monthly }
+    groups:
+      frontend: { patterns: ['*'], update-types: [minor, patch] }
+  - package-ecosystem: docker
+    directory: /backend
+    schedule: { interval: monthly }
+    ignore: # Java 21 es una decisión del proyecto: solo interesan los parches
+      - dependency-name: eclipse-temurin
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ['*'] }
