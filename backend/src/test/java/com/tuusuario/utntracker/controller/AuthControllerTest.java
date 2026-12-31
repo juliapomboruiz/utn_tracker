@@ -49,8 +49,8 @@ class AuthControllerTest {
         when(jwtService.generar(any())).thenReturn("un-token");
 
         entrar(" Ana@Example.com ", "la frase correcta")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").value("un-token"))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""))
                 .andExpect(cookie().value("__Host-sesion", "un-token"))
                 .andExpect(header().string("Set-Cookie", allOf(
                         containsString("HttpOnly"), containsString("Secure"), containsString("SameSite=Lax"))));

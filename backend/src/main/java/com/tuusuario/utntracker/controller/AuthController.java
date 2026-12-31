@@ -19,8 +19,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
-
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -33,13 +31,13 @@ public class AuthController {
     private final LimiteDeIntentos limite;
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody @Valid RegistroRequest pedido, HttpServletRequest http) {
+    public ResponseEntity<Void> register(@RequestBody @Valid RegistroRequest pedido, HttpServletRequest http) {
         limite.antesDeRegistrar(Conexion.ip(http));
         return iniciarSesion(new UsuarioAutenticado(cuentaService.registrar(pedido)));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody @Valid LoginRequest pedido, HttpServletRequest http) {
+    public ResponseEntity<Void> login(@RequestBody @Valid LoginRequest pedido, HttpServletRequest http) {
         String ip = Conexion.ip(http);
         limite.antesDeEntrar(pedido.email(), ip);
         var auth = authenticationManager.authenticate(
@@ -60,11 +58,9 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, CookieDeSesion.borrar().toString()).build();
     }
 
-    /** El token va en la cookie. También en el cuerpo, mientras el frontend publicado lo siga usando. */
-    private ResponseEntity<?> iniciarSesion(UsuarioAutenticado usuario) {
-        String token = jwtService.generar(usuario);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, CookieDeSesion.crear(token).toString())
-                .body(Map.of("token", token, "nombre", usuario.nombre()));
+    /** El token va solo en la cookie: si estuviera en el cuerpo, el código de la página podría leerlo. */
+    private ResponseEntity<Void> iniciarSesion(UsuarioAutenticado usuario) {
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, CookieDeSesion.crear(jwtService.generar(usuario)).toString()).build();
     }
 }

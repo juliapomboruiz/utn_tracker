@@ -1,5 +1,6 @@
 package com.tuusuario.utntracker.controller;
 
+import com.tuusuario.utntracker.repository.UsuarioRepository;
 import com.tuusuario.utntracker.seguridad.JwtService;
 import com.tuusuario.utntracker.config.SecurityConfig;
 import com.tuusuario.utntracker.service.HealthService;
@@ -26,7 +27,8 @@ class HealthControllerTest {
 
     @MockitoBean HealthService healthService;
     @MockitoBean JwtService jwtService;                         // los necesita el filtro JWT
-    @MockitoBean UserDetailsServiceImpl userDetailsService;
+    @MockitoBean UsuarioRepository usuarioRepository;
+    @MockitoBean UserDetailsServiceImpl userDetailsService;    // y este, SecurityConfig
 
     @Test
     @DisplayName("GET /health responde 200 sin token cuando la base está disponible")

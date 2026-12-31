@@ -16,4 +16,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Transactional
     @Query("UPDATE Usuario u SET u.versionSesion = u.versionSesion + 1 WHERE u.id = :id")
     void cerrarSesiones(Long id);
+
+    /** La contraseña y la versión cambian juntas: no hay un momento en que la nueva conviva con sesiones viejas. */
+    @Modifying
+    @Transactional
+    @Query("UPDATE Usuario u SET u.password = :password, u.versionSesion = u.versionSesion + 1 WHERE u.id = :id")
+    void cambiarContrasena(Long id, String password);
 }
