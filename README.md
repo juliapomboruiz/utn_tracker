@@ -11,7 +11,7 @@ Aplicación web para que estudiantes de Ingeniería en Sistemas de Información 
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4-6DB33F?logo=springboot&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=nextdotjs&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Spring AI](https://img.shields.io/badge/Spring_AI-2-6DB33F?logo=spring&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
@@ -88,7 +88,7 @@ Las electivas que la facultad dejó de dictar no se borran: quedan en el grupo *
 
 ```mermaid
 flowchart LR
-    U[Navegador] --> F["Frontend<br/>Next.js 14 · TypeScript<br/>(Vercel)"]
+    U[Navegador] --> F["Frontend<br/>Next.js 16 · TypeScript<br/>(Vercel)"]
     F -- "API REST + JWT" --> B["Backend<br/>Spring Boot 4 · Java 21<br/>(Render, Docker)"]
     B -- JPA / Hibernate --> D[("PostgreSQL<br/>(Supabase)")]
     B -- Spring AI --> G["Gemini<br/>(asistente)"]
@@ -96,7 +96,7 @@ flowchart LR
 
 | Capa | Tecnologías |
 |---|---|
-| Frontend | Next.js 14 (App Router), React, TypeScript; grafo dibujado con SVG propio |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript; grafo dibujado con SVG propio |
 | Backend | Java 21, Spring Boot 4, Spring Security con JWT, Spring Data JPA, Lombok |
 | Asistente | Spring AI 2 con Gemini 3.5 Flash-Lite y Gemini Embedding 2 (plan gratuito) |
 | Base de datos | PostgreSQL con pgvector |
@@ -172,7 +172,7 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabeza
 
 ## Correr el proyecto localmente
 
-**Requisitos:** Java 21, Maven, Node.js 18 o superior, y una base PostgreSQL (local o en la nube).
+**Requisitos:** Java 21, Maven, Node.js 22 o superior, y una base PostgreSQL (local o en la nube).
 
 ### 1. Base de datos
 
