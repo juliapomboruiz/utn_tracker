@@ -23,8 +23,8 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class ProgresoService {
 
-    /** El plan pide 20 horas de electivas, que en la app son 40 créditos. */
-    static final int CREDITOS_REQUERIDOS = 40;
+    /** Horas de electivas que pide el plan (Ordenanza 1877). */
+    static final int HORAS_REQUERIDAS = 20;
 
     private final MateriaRepository       materiaRepository;
     private final MateriaEstadoRepository estadoRepository;
@@ -50,8 +50,8 @@ public class ProgresoService {
                 obligatorias > 0 ? (int) Math.round(obligatoriasAprobadas * 100.0 / obligatorias) : 0,
                 contar(estados, Estado.CURSANDO),
                 contar(estados, Estado.REGULAR),
-                creditosElectivas(aprobadas.stream().map(MateriaEstado::getMateria)),
-                CREDITOS_REQUERIDOS,
+                horasElectivas(aprobadas.stream().map(MateriaEstado::getMateria)),
+                HORAS_REQUERIDAS,
                 promedio(aprobadas));
     }
 
@@ -59,10 +59,10 @@ public class ProgresoService {
         return (int) estados.stream().filter(e -> e.getEstado() == estado).count();
     }
 
-    static int creditosElectivas(Stream<Materia> aprobadas) {
+    static int horasElectivas(Stream<Materia> aprobadas) {
         return aprobadas
                 .filter(m -> m.getEsElectiva())
-                .mapToInt(m -> m.getCreditos())
+                .mapToInt(Materia::getHoras)
                 .sum();
     }
 

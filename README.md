@@ -80,7 +80,7 @@ La app controla las de `RENDIR` recién cuando marcás la materia como *Aprobada
 
 La regla está en el backend, en `CorrelatividadService`, y es la que decide: si faltan correlativas y no marcaste la excepción, el cambio no se guarda. El frontend la repite solo para mostrar al instante qué te falta mientras elegís el estado.
 
-Los créditos de las electivas son el doble de las horas semanales que publica la facultad: las 20 horas requeridas son 40 créditos. La base y el asistente usan créditos; la grilla muestra horas, como la facultad.
+Las electivas se cuentan en horas semanales, como las publica la facultad: hay que completar 20. La base las guarda como créditos, que son el doble, y la conversión está en un solo método (`Materia.getHoras()`) en el backend y otro (`horasDe`) en el frontend.
 
 Las electivas que la facultad dejó de dictar no se borran: quedan en el grupo *Ya no se dictan* (`materia.se_dicta`), nunca aparecen como disponibles y, si ya las hiciste, te siguen sumando horas.
 
@@ -127,7 +127,7 @@ sequenceDiagram
 - **Solo lectura.** Ninguna consulta modifica datos, así que un pedido malintencionado en el chat no puede cambiar nada.
 - **La conversación la guarda el navegador, no el servidor.** Con cada pregunta viajan las tres anteriores con sus respuestas, para que se entienda "¿y para rendirla?". Así no se guardan en la base las preguntas de nadie. El historial podría llegar alterado, pero solo sirve para interpretar la pregunta: los datos se vuelven a consultar siempre. Se borra al cerrar sesión o la pestaña.
 - **Las respuestas de reglamento citan la fuente (RAG).** Java busca con pgvector los textos del plan y del reglamento más parecidos a la pregunta, y el modelo responde solo con eso. La cita la arma Java: el modelo no puede inventar una ordenanza.
-- **Se evalúa con 56 preguntas contra el modelo real.** Encontraron errores que los tests con un modelo simulado no podían ver, como un promedio inventado para un alumno sin notas. En la última corrida completa acertó 55: la que falló llevó a corregir la búsqueda, y después pasó las cinco veces que se repitió.
+- **Se evalúa con 58 preguntas contra el modelo real.** Encontraron errores que los tests con un modelo simulado no podían ver, como un promedio inventado para un alumno sin notas. En la última corrida completa, que tenía 56, acertó 55: la que falló llevó a corregir la búsqueda, y después pasó las cinco veces que se repitió.
 
 El detalle de la búsqueda, la evaluación y cada error corregido está en [Cómo funciona el asistente](docs/asistente.md).
 
@@ -159,7 +159,7 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, requieren el encabeza
 | `POST` | `/api/auth/login` | Inicia sesión. Devuelve un JWT. |
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
 | `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
-| `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, créditos de electivas y promedio. |
+| `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, horas de electivas y promedio. |
 | `POST` | `/api/asistente` | Responde una pregunta sobre la carrera del usuario (`{"pregunta": "…", "anteriores": []}`, hasta 500 caracteres y tres intercambios anteriores). Devuelve la respuesta, las fuentes y las preguntas que quedan hoy. `429` si no quedan, `503` si el asistente no está disponible. |
 
 ## Correr el proyecto localmente
@@ -242,7 +242,7 @@ utn_tracker/
 
 ## Próximos pasos
 
-- Controlar en la grilla los créditos de electivas que pide Proyecto Final. Hoy los tiene en cuenta el asistente, pero no la grilla.
+- Controlar en la grilla las horas de electivas que pide Proyecto Final. Hoy los tiene en cuenta el asistente, pero no la grilla.
 - Soporte para otras carreras y planes de estudio.
 
 ## Autora

@@ -37,12 +37,12 @@ class ProgresoServiceTest {
     @InjectMocks ProgresoService service;
 
     @Test
-    @DisplayName("el avance cuenta obligatorias y las electivas aprobadas suman créditos")
-    void avanceYCreditos() {
+    @DisplayName("el avance cuenta obligatorias y las electivas aprobadas suman horas")
+    void avanceYHoras() {
         conEstados(
                 obligatoria(APROBADA, "8"), obligatoria(APROBADA, "9"), obligatoria(REGULAR, null),
                 obligatoria(CURSANDO, null), obligatoria(PENDIENTE, null),
-                electiva(APROBADA, "10", 6), electiva(CURSANDO, null, 4));
+                electiva(APROBADA, "10", 3), electiva(CURSANDO, null, 2));
 
         var progreso = service.getProgreso(EMAIL);
 
@@ -51,7 +51,8 @@ class ProgresoServiceTest {
         assertThat(progreso.porcentaje()).isEqualTo(6); // 2 de 36 = 5,6 %
         assertThat(progreso.regulares()).isEqualTo(1);
         assertThat(progreso.cursando()).isEqualTo(2);
-        assertThat(progreso.creditosElectivas()).isEqualTo(6);
+        assertThat(progreso.horasElectivas()).isEqualTo(3);   // la que está cursando no suma
+        assertThat(progreso.horasRequeridas()).isEqualTo(20);
         assertThat(progreso.promedio()).isEqualByComparingTo("9.00");
     }
 
@@ -98,10 +99,10 @@ class ProgresoServiceTest {
         return e;
     }
 
-    private static MateriaEstado electiva(Estado estado, String nota, int creditos) {
+    private static MateriaEstado electiva(Estado estado, String nota, int horas) {
         var e = obligatoria(estado, nota);
         e.getMateria().setEsElectiva(true);
-        e.getMateria().setCreditos(creditos);
+        e.getMateria().setCreditos(horas * 2);
         return e;
     }
 }
