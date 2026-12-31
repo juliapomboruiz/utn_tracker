@@ -155,20 +155,25 @@ El detalle de la búsqueda, la evaluación y cada error corregido está en [Cóm
 - **Contraseñas largas en vez de complicadas.** Se piden 15 caracteres, como recomiendan [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) y NIST cuando no hay un segundo factor, y se guardan con BCrypt. Las que ya se filtraron en otros sitios se rechazan consultando [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords), que recibe solo 5 caracteres de la huella, nunca la contraseña.
 - **El login no revela quién tiene cuenta:** email inexistente y contraseña equivocada responden lo mismo.
 - **La sesión viaja en una cookie que JavaScript no puede leer** (`HttpOnly`), que solo va por HTTPS y que el navegador no manda desde otros sitios (`SameSite`). Como segunda traba contra pedidos falsificados (CSRF), el backend la ignora si `Sec-Fetch-Site` dice que el pedido lo disparó otra página.
+- **Cada persona maneja su cuenta.** Puede cambiar la contraseña, que cierra las demás sesiones, y borrar la cuenta con todos sus datos. Las dos cosas piden la contraseña actual, por si alguien encuentra la sesión abierta, y usan el mismo límite de intentos. La página `/privacidad` cuenta qué se guarda, para qué y qué recibe Google.
+- **El token lleva el id de la cuenta y no el email.** Un JWT va firmado, no cifrado. Además, si alguien borra su cuenta y la vuelve a crear, una sesión vieja no abre la nueva.
 - **El navegador solo le habla a la web, y Next.js le pasa los pedidos al backend.** Vercel y Render son dominios distintos, y los navegadores bloquean las cookies de terceros. Con un solo origen, la cookie es propia.
 - **La página solo ejecuta sus propios scripts.** Cada respuesta lleva una política de contenido (CSP) con un código de un solo uso; un script inyectado no lo tiene y el navegador no lo corre. La contra es que las páginas ya no se pueden guardar como HTML fijo: para que cambiar de sección siga siendo instantáneo, el menú las precarga, y las funciones corren en San Pablo.
 - **Los logs no guardan datos personales.** El driver de PostgreSQL repite en sus errores la fila que falló; esa parte está desactivada.
 
 ## API
 
-Todos los endpoints, salvo `/health` y los de `/api/auth`, necesitan una sesión: la cookie `__Host-sesion` o el encabezado `Authorization: Bearer <token>`. Sin sesión responden `401`.
+Todos los endpoints, salvo `/health` y los de `/api/auth`, necesitan una sesión: la cookie `__Host-sesion`. Sin ella responden `401`.
 
 | Método | Endpoint | Descripción |
 |---|---|---|
 | `GET` | `/health` | Estado del backend y de la base. `200` si responden, `503` si la base no está disponible. |
-| `POST` | `/api/auth/register` | Crea la cuenta e inicializa el plan. Devuelve un JWT. `400` si algún dato no es válido. |
-| `POST` | `/api/auth/login` | Inicia sesión. Devuelve un JWT. `401` si los datos no coinciden, `429` si hubo demasiados intentos. |
+| `POST` | `/api/auth/register` | Crea la cuenta, inicializa el plan y abre la sesión. `400` si algún dato no es válido. |
+| `POST` | `/api/auth/login` | Inicia sesión: responde `204` con la cookie. `401` si los datos no coinciden, `429` si hubo demasiados intentos. |
 | `POST` | `/api/auth/logout` | Cierra la sesión en todos los dispositivos y borra la cookie. |
+| `GET` | `/api/cuenta` | Nombre y email de la cuenta. |
+| `PUT` | `/api/cuenta/contrasena` | Cambia la contraseña y cierra las demás sesiones. `403` si la actual no es correcta. |
+| `POST` | `/api/cuenta/borrar` | Borra la cuenta y todos sus datos. Pide la contraseña. |
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
 | `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
 | `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, horas de electivas y promedio. |
@@ -235,7 +240,7 @@ utn_tracker/
 │       └── test/java/…       tests unitarios y de integración
 ├── frontend/                 App en Next.js
 │   └── src/
-│       ├── app/              páginas: login · register · grilla · grafo · asistente
+│       ├── app/              páginas: login · register · grilla · grafo · asistente · cuenta · privacidad
 │       ├── proxy.ts          acceso a las páginas y política de contenido
 │       ├── components/       cabecera, resumen, grilla, grafo, ficha de edición, chat
 │       ├── context/          sesión del usuario y materias compartidas entre secciones
