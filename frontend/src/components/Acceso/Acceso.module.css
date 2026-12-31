@@ -10,6 +10,7 @@
 
 .campo { display: grid; gap: 6px; font-weight: 500; }
 .campo input { width: 100%; min-height: 50px; padding: 11px 14px; font-weight: 400; background: #fff; border: 2px solid var(--tinta); border-radius: 4px; }
+.ayuda { font-size: 14px; font-weight: 400; color: var(--texto-suave); }
 .error { padding: 12px 14px; background: #ffe9b3; }
 .demora { font-size: 14px; color: var(--texto-suave); }
 

@@ -2,11 +2,17 @@ package com.tuusuario.utntracker.controller;
 
 import com.tuusuario.utntracker.asistente.AsistenteNoDisponibleException;
 import com.tuusuario.utntracker.asistente.LimiteAlcanzadoException;
+import com.tuusuario.utntracker.seguridad.ContrasenaInvalidaException;
+import com.tuusuario.utntracker.seguridad.DemasiadosIntentosException;
 import com.tuusuario.utntracker.service.CorrelatividadesPendientesException;
+import com.tuusuario.utntracker.service.EmailRegistradoException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -46,12 +52,38 @@ public class GlobalExceptionHandler {
             .body(Map.of("error", ex.getMessage()));
     }
 
+    /** 401 con el mismo mensaje si el email no existe o si la contraseña está mal: no revela quién tiene cuenta. */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, String>> handleCredenciales(AuthenticationException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body(Map.of("error", "Email o contraseña incorrectos"));
+    }
+
+    @ExceptionHandler(DemasiadosIntentosException.class)
+    public ResponseEntity<Map<String, String>> handleIntentos(DemasiadosIntentosException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+            .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getSegundos()))
+            .body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler({ContrasenaInvalidaException.class, EmailRegistradoException.class})
+    public ResponseEntity<Map<String, String>> handleRegistro(RuntimeException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+    }
+
+    /** JSON mal formado o demasiado grande. El detalle no se devuelve: puede repetir lo que mandaron. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleCuerpo(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest().body(Map.of("error", "El pedido no tiene el formato esperado"));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         var errores = ex.getBindingResult().getFieldErrors().stream()
             .collect(Collectors.toMap(
                 e -> e.getField(),
-                e -> e.getDefaultMessage()
+                e -> e.getDefaultMessage(),
+                (primero, otro) -> primero // un campo puede incumplir dos reglas
             ));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
             .body(Map.of("errores", errores));

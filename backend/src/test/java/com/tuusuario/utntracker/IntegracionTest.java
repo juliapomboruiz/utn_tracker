@@ -39,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest(properties = {
         "jwt.secret=Y2xhdmUtc29sby1wYXJhLXRlc3RzLWNvbi1iYXN0YW50ZS1sYXJnbw==",
+        "app.contrasenas.filtradas-url=http://127.0.0.1:1/", // nadie escucha ahí: los tests no salen a internet
         "spring.datasource.username=se-reemplaza",
         "spring.datasource.password=se-reemplaza"
 })
@@ -101,7 +102,7 @@ class IntegracionTest {
     @DisplayName("un alumno se registra, choca con una correlativa, la regulariza y avanza")
     void recorridoDeUnAlumno() throws Exception {
         String respuesta = mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Ana\",\"email\":\"ana@example.com\",\"password\":\"clave123\"}"))
+                        .content("{\"nombre\":\"Ana\",\"email\":\"ana@example.com\",\"password\":\"una frase bien larga\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String token = respuesta.replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
@@ -120,6 +121,35 @@ class IntegracionTest {
                 .andExpect(jsonPath("$.obligatoriasAprobadas").value(1))
                 .andExpect(jsonPath("$.regulares").value(1))
                 .andExpect(jsonPath("$.cursando").value(1));
+    }
+
+    @Test
+    @DisplayName("el registro no acepta contraseñas cortas, ni dos cuentas con el mismo email en mayúsculas, ni elegir el rol")
+    void registroSeguro() throws Exception {
+        registrar("eva@example.com", "x").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("La contraseña tiene que tener al menos 15 caracteres. Puede ser una frase."));
+        registrar("Eva@Example.com", "una frase bien larga\",\"rol\":\"ADMIN").andExpect(status().isOk());
+        registrar("eva@example.com", "una frase bien larga").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("El email ya está registrado"));
+
+        assertThat(jdbc.sql("SELECT rol FROM usuario WHERE email = 'eva@example.com'").query(String.class).single())
+                .isEqualTo("USER");
+    }
+
+    @Test
+    @DisplayName("después de 5 contraseñas malas, ni la correcta entra hasta que pase la espera")
+    void fuerzaBruta() throws Exception {
+        registrar("ivo@example.com", "una frase bien larga").andExpect(status().isOk());
+        for (int i = 0; i < 5; i++) entrar("ivo@example.com", "mala" + i).andExpect(status().isUnauthorized());
+
+        entrar("ivo@example.com", "una frase bien larga").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    @DisplayName("un pedido enorme se rechaza sin procesarlo")
+    void pedidoEnorme() throws Exception {
+        registrar("a".repeat(70_000), "una frase bien larga").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("El pedido no tiene el formato esperado"));
     }
 
     @Test
@@ -177,6 +207,16 @@ class IntegracionTest {
         vector[0] = x;
         vector[1] = y;
         return vector;
+    }
+
+    private ResultActions registrar(String email, String password) throws Exception {
+        return mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"X\",\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password)));
+    }
+
+    private ResultActions entrar(String email, String password) throws Exception {
+        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password)));
     }
 
     private ResultActions cambiarEstado(String token, int materia, String estado) throws Exception {

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
-import { API_BASE } from '@/lib/api';
+import { entrar } from '@/lib/cuenta';
 import Acceso, { AvisoDemora, Campo, ErrorAcceso } from '@/components/Acceso/Acceso';
 
 export default function LoginPage() {
@@ -18,16 +18,10 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!res.ok) throw new Error('Credenciales incorrectas');
-      const data = await res.json();
-      login(data.token, data.nombre);
+      const sesion = await entrar(email, password);
+      login(sesion.token, sesion.nombre);
     } catch (err) {
-      setError('Email o contraseña incorrectos');
+      setError((err as Error).message);
       setLoading(false);
     }
   };

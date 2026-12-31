@@ -26,13 +26,17 @@ interface CampoProps {
   completar: string;
   valor: string;
   onCambio: (valor: string) => void;
+  minimo?: number;
+  ayuda?: string;
 }
 
-export function Campo({ nombre, tipo, completar, valor, onCambio }: CampoProps) {
+export function Campo({ nombre, tipo, completar, valor, onCambio, minimo, ayuda }: CampoProps) {
   return (
     <label className={estilos.campo}>
       {nombre}
-      <input type={tipo} autoComplete={completar} value={valor} onChange={e => onCambio(e.target.value)} required />
+      <input type={tipo} autoComplete={completar} value={valor} onChange={e => onCambio(e.target.value)}
+        minLength={minimo} required />
+      {ayuda && <span className={estilos.ayuda}>{ayuda}</span>}
     </label>
   );
 }
