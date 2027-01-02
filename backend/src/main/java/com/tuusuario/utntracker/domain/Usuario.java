@@ -23,8 +23,6 @@ public class Usuario {
     @Column(nullable = false)
     private String nombre;
 
-    private String rol;
-
     /** Al sumarle uno se cierran todas las sesiones abiertas de la cuenta (ver JwtService). */
     @Column(name = "version_sesion", nullable = false)
     private int versionSesion;

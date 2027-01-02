@@ -179,7 +179,6 @@ Todos los endpoints, salvo `/health` y los de `/api/auth`, necesitan una sesión
 | `POST` | `/api/cuenta/borrar` | Borra la cuenta y todos sus datos. Pide la contraseña. |
 | `GET` | `/api/materias` | Materias del plan con el estado del usuario y sus correlativas. |
 | `PUT` | `/api/materias/{id}/estado` | Actualiza estado, nota y excepción de una materia. `409` con la lista de faltantes si no se cumplen las correlatividades y no es una excepción. |
-| `GET` | `/api/progreso` | Avance del usuario: obligatorias aprobadas, porcentaje, materias en curso y regulares, horas de electivas y promedio. |
 | `POST` | `/api/asistente` | Responde una pregunta sobre la carrera del usuario (`{"pregunta": "…", "anteriores": []}`, hasta 500 caracteres y tres intercambios anteriores). Devuelve la respuesta, las fuentes y las preguntas que quedan hoy. `429` si no quedan, `503` si el asistente no está disponible. |
 
 ## Correr el proyecto localmente

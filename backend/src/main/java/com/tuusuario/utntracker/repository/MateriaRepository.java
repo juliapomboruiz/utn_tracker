@@ -10,17 +10,11 @@ import java.util.List;
 @Repository
 public interface MateriaRepository extends JpaRepository<Materia, Integer> {
 
-    List<Materia> findByAnioOrderByIdAsc(Integer anio);
-
-    List<Materia> findByAnioAndCuatrimestreOrderByIdAsc(Integer anio, Integer cuatrimestre);
-
     long countByEsElectivaFalse();
 
     /**
      * Trae todas las materias con sus correlativas en un solo query.
-     * FIX: Se eliminó LEFT JOIN FETCH m.estado porque Materia.estado es @OneToOne
-     * pero en BD hay múltiples registros por materia (uno por usuario).
-     * El estado del usuario se carga por separado en MateriaService.getAll().
+     * El estado no viene acá: hay uno por usuario y se carga aparte en MateriaService.getAll().
      */
     @Query("""
         SELECT DISTINCT m FROM Materia m

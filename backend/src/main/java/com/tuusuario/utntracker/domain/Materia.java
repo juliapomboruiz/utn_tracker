@@ -31,9 +31,6 @@ public class Materia {
     @Column(name = "es_libre", nullable = false)
     private Boolean esLibre = false;
 
-    @Column(name = "es_configurable", nullable = false)
-    private Boolean esConfigurable = false;
-
     @Column(name = "es_electiva", nullable = false)
     private Boolean esElectiva = false;
 
@@ -86,12 +83,6 @@ public class Materia {
     @Immutable // solo lectura: las correlatividades se cargan por SQL, Hibernate nunca debe reescribirlas
     @SQLJoinTableRestriction("tipo = 'RENDIR'")
     private Set<Materia> correlativasRendir = new HashSet<>();
-
-    // ELIMINADO: @OneToOne(mappedBy = "materia", fetch = FetchType.EAGER)
-    // Ese campo causaba: "More than one row with the given identifier found"
-    // porque materia_estado tiene UNA FILA POR USUARIO por materia.
-    // El estado del usuario autenticado ahora se carga en MateriaService
-    // con estadoRepository.findByUsuario(usuario) y se inyecta en MateriaDTO.from(m, estado).
 
     /** Horas semanales de una electiva, como las publica la facultad. */
     public int getHoras() {

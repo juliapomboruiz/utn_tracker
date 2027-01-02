@@ -8,14 +8,11 @@ export interface Materia {
   anio: number;
   cuatrimestre: number;       // 0 = Anual, 1 = 1°C, 2 = 2°C
   esLibre: boolean;
-  esConfigurable: boolean;
   correlativasCursar: number[];
   correlativasAprobar: number[];
   correlativasRendir?: number[]; // aprobadas para rendir (solo electivas)
   estado: Estado;
   nota: number | null;
-  anioAcademico: number | null;
-  cuatrimestreCursado: number | null;
   esElectiva: boolean;
   creditos: number;
   seDicta?: boolean;          // false = electiva que la facultad dejó de dictar
@@ -25,8 +22,6 @@ export interface Materia {
 export interface UpdateEstadoPayload {
   estado: Estado;
   nota?: number | null;
-  anioAcademico?: number | null;
-  cuatrimestreCursado?: number | null;
   excepcion?: boolean;
 }
 

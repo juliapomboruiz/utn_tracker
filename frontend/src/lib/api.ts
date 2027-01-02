@@ -28,8 +28,6 @@ export async function updateEstadoMateria(
   materiaId: number,
   nuevoEstado: Estado,
   nota?: number | null,
-  anio?: number | null,
-  cuatrimestre?: number | null,
   excepcion?: boolean
 ): Promise<Materia> {
   const res = await pedir(`/materias/${materiaId}/estado`, {
@@ -37,8 +35,6 @@ export async function updateEstadoMateria(
     body: {
       estado: nuevoEstado,
       nota: nota,
-      anioAcademico: anio,
-      cuatrimestreCursado: cuatrimestre,
       excepcion: excepcion ?? false,
     },
   });

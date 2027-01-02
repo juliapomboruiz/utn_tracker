@@ -3,9 +3,9 @@ import type { Materia } from '@/types';
 import { dibujar, hiloDe } from './grafo';
 
 const materia = (id: number, datos: Partial<Materia> = {}): Materia => ({
-  id, nombre: `Materia ${id}`, anio: 1, cuatrimestre: 0, esLibre: false, esConfigurable: false,
-  correlativasCursar: [], correlativasAprobar: [], estado: 'PENDIENTE', nota: null, anioAcademico: null,
-  cuatrimestreCursado: null, esElectiva: false, creditos: 0, excepcion: false, ...datos,
+  id, nombre: `Materia ${id}`, anio: 1, cuatrimestre: 0, esLibre: false,
+  correlativasCursar: [], correlativasAprobar: [], estado: 'PENDIENTE', nota: null,
+  esElectiva: false, creditos: 0, excepcion: false, ...datos,
 });
 
 // 1 → 2 → 3, y la electiva 101 pide la 2 (aprobada) y además la 1 para rendir

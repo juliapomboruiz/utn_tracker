@@ -5,9 +5,9 @@ import { getEstadoVisual } from './correlatividades';
 
 let id = 0;
 const materia = (datos: Partial<Materia>): Materia => ({
-  id: ++id, nombre: `Materia ${id}`, anio: 1, cuatrimestre: 0, esLibre: false, esConfigurable: false,
-  correlativasCursar: [], correlativasAprobar: [], estado: 'PENDIENTE', nota: null, anioAcademico: null,
-  cuatrimestreCursado: null, esElectiva: false, creditos: 0, excepcion: false, ...datos,
+  id: ++id, nombre: `Materia ${id}`, anio: 1, cuatrimestre: 0, esLibre: false,
+  correlativasCursar: [], correlativasAprobar: [], estado: 'PENDIENTE', nota: null,
+  esElectiva: false, creditos: 0, excepcion: false, ...datos,
 });
 const electiva = (datos: Partial<Materia>) => materia({ esElectiva: true, creditos: 6, ...datos });
 

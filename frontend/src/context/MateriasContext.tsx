@@ -60,8 +60,6 @@ function useCargarMaterias() {
         id,
         payload.estado,
         payload.nota,
-        payload.anioAcademico,
-        payload.cuatrimestreCursado,
         payload.excepcion
       );
       setMaterias(prev => prev.map(m => m.id === id ? updated : m));
