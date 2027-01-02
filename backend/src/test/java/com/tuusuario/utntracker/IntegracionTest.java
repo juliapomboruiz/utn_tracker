@@ -1,9 +1,11 @@
 package com.tuusuario.utntracker;
 
 import com.tuusuario.utntracker.documentos.Fragmento;
+import com.tuusuario.utntracker.dto.ProgresoDTO;
 import com.tuusuario.utntracker.repository.FragmentoRepository;
 import com.tuusuario.utntracker.repository.FragmentoRepository.Clave;
 import com.tuusuario.utntracker.repository.UsoAsistenteRepository;
+import com.tuusuario.utntracker.service.ProgresoService;
 import jakarta.servlet.http.Cookie;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
@@ -59,6 +61,7 @@ class IntegracionTest {
     @Autowired MockMvc mockMvc;
     @Autowired UsoAsistenteRepository usoAsistente;
     @Autowired FragmentoRepository fragmentos;
+    @Autowired ProgresoService progreso;
 
     @Test
     @DisplayName("en una base vacía, las migraciones crean el esquema y cargan el plan")
@@ -144,11 +147,11 @@ class IntegracionTest {
         cambiarEstado(sesion, 10, "CURSANDO").andExpect(status().isOk())
                 .andExpect(jsonPath("$.excepcion").value(false));
 
-        mockMvc.perform(get("/api/progreso").cookie(sesion))
-                .andExpect(jsonPath("$.obligatorias").value(36))
-                .andExpect(jsonPath("$.obligatoriasAprobadas").value(1))
-                .andExpect(jsonPath("$.regulares").value(1))
-                .andExpect(jsonPath("$.cursando").value(1));
+        ProgresoDTO avance = progreso.getProgreso("ana@example.com");
+        assertThat(avance.obligatorias()).isEqualTo(36);
+        assertThat(avance.obligatoriasAprobadas()).isEqualTo(1);
+        assertThat(avance.regulares()).isEqualTo(1);
+        assertThat(avance.cursando()).isEqualTo(1);
     }
 
     @Test
@@ -179,13 +182,13 @@ class IntegracionTest {
         registrar("pia@example.com", "una frase bien larga");
         Cookie celular = sesion(entrar("pia@example.com", "una frase bien larga"));
         Cookie compu = sesion(entrar("pia@example.com", "una frase bien larga"));
-        mockMvc.perform(get("/api/progreso").cookie(compu)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/cuenta").cookie(compu)).andExpect(status().isOk());
 
         mockMvc.perform(post("/api/auth/logout").cookie(compu)).andExpect(status().isNoContent())
                 .andExpect(cookie().maxAge("__Host-sesion", 0));
 
-        mockMvc.perform(get("/api/progreso").cookie(compu)).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/progreso").cookie(celular)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/cuenta").cookie(compu)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/cuenta").cookie(celular)).andExpect(status().isUnauthorized());
         entrar("pia@example.com", "una frase bien larga").andExpect(status().isNoContent());
     }
 
@@ -234,8 +237,8 @@ class IntegracionTest {
         registrar("sol@example.com", "una frase bien larga");
         Cookie sesion = sesion(entrar("sol@example.com", "una frase bien larga"));
 
-        mockMvc.perform(get("/api/progreso").cookie(sesion).header("Sec-Fetch-Site", "same-origin")).andExpect(status().isOk());
-        mockMvc.perform(get("/api/progreso").cookie(sesion).header("Sec-Fetch-Site", "cross-site")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/cuenta").cookie(sesion).header("Sec-Fetch-Site", "same-origin")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/cuenta").cookie(sesion).header("Sec-Fetch-Site", "cross-site")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/materias/1/estado").cookie(sesion).header("Origin", "https://otro.example")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"CURSANDO\"}")).andExpect(status().isForbidden());
     }
