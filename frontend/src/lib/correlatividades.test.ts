@@ -4,9 +4,9 @@ import { calcularFaltantes, getEstadoVisual, materiasAfectadas } from './correla
 
 function materia(id: number, estado: Estado, extra: Partial<Materia> = {}): Materia {
   return {
-    id, nombre: `Materia ${id}`, anio: 1, cuatrimestre: 1, esLibre: false, esConfigurable: false,
-    correlativasCursar: [], correlativasAprobar: [], estado, nota: null, anioAcademico: null,
-    cuatrimestreCursado: null, esElectiva: false, creditos: 0, excepcion: false, ...extra,
+    id, nombre: `Materia ${id}`, anio: 1, cuatrimestre: 1, esLibre: false,
+    correlativasCursar: [], correlativasAprobar: [], estado, nota: null,
+    esElectiva: false, creditos: 0, excepcion: false, ...extra,
   };
 }
 
