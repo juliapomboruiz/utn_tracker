@@ -14,7 +14,6 @@ import java.util.Optional;
 @Repository
 public interface MateriaEstadoRepository extends JpaRepository<MateriaEstado, Long> {
 
-    // FIX: Integer es consistente con Materia.id (era Long antes → bug silencioso)
     Optional<MateriaEstado> findByUsuarioAndMateriaId(Usuario usuario, Integer materiaId);
 
     /** Todos los estados de un usuario. El JOIN FETCH evita una consulta extra por cada materia. */

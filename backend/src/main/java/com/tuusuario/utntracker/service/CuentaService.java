@@ -33,7 +33,6 @@ public class CuentaService {
         nuevo.setNombre(pedido.nombre());
         nuevo.setEmail(pedido.email());
         nuevo.setPassword(passwordEncoder.encode(pedido.password()));
-        nuevo.setRol("USER");
         try {
             // La transacción empieza recién acá: consultar las filtraciones y calcular BCrypt tardan,
             // y no hace falta tener tomada una conexión a la base mientras tanto

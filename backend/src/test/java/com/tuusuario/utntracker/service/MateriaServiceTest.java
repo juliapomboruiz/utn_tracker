@@ -32,7 +32,7 @@ class MateriaServiceTest {
 
     @Mock MateriaRepository       materiaRepository;
     @Mock MateriaEstadoRepository estadoRepository;
-    @Mock UsuarioRepository       usuarioRepository; // FIX: agregado
+    @Mock UsuarioRepository       usuarioRepository;
 
     @Spy CorrelatividadService    correlatividadService; // la regla real: es pura, no hace falta simularla
 
@@ -55,7 +55,6 @@ class MateriaServiceTest {
         materia.setAnio(1);
         materia.setCuatrimestre(0);
         materia.setEsLibre(false);
-        materia.setEsConfigurable(false);
         materia.setCorrelativasCursar(Set.of());
         materia.setCorrelativasAprobar(Set.of());
 
@@ -73,7 +72,7 @@ class MateriaServiceTest {
         when(materiaRepository.findAllWithCorrelativas()).thenReturn(List.of(materia));
         when(estadoRepository.findByUsuario(usuario)).thenReturn(List.of(estadoEntity));
 
-        var resultado = service.getAll(EMAIL); // FIX: recibe email
+        var resultado = service.getAll(EMAIL);
 
         assertThat(resultado).hasSize(1);
         assertThat(resultado.get(0).getId()).isEqualTo(1);
@@ -136,7 +135,7 @@ class MateriaServiceTest {
         when(estadoRepository.findByUsuarioAndMateriaId(usuario, 1)).thenReturn(Optional.of(estadoEntity));
         when(estadoRepository.save(any())).thenReturn(estadoEntity);
 
-        service.updateEstado(1, EMAIL, request); // FIX: recibe email
+        service.updateEstado(1, EMAIL, request);
 
         assertThat(estadoEntity.getEstado()).isEqualTo(Estado.APROBADA);
         assertThat(estadoEntity.getNota()).isEqualByComparingTo("8.50");
@@ -157,9 +156,9 @@ class MateriaServiceTest {
         when(estadoRepository.findByUsuarioAndMateriaId(usuario, 1)).thenReturn(Optional.of(estadoEntity));
         when(estadoRepository.save(any())).thenReturn(estadoEntity);
 
-        service.updateEstado(1, EMAIL, request); // FIX: recibe email
+        service.updateEstado(1, EMAIL, request);
 
-        assertThat(estadoEntity.getNota()).isNull(); // FIX Bug #6: nota limpiada
+        assertThat(estadoEntity.getNota()).isNull();
     }
 
     @Test

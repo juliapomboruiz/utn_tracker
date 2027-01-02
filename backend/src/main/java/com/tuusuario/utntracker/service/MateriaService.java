@@ -24,15 +24,12 @@ public class MateriaService {
 
     private final MateriaRepository       materiaRepository;
     private final MateriaEstadoRepository estadoRepository;
-    private final UsuarioRepository       usuarioRepository; // FIX: inyectado aquí, no en el Controller
+    private final UsuarioRepository       usuarioRepository;
     private final CorrelatividadService   correlatividadService;
 
     /**
-     * Retorna todas las materias con el estado del usuario autenticado.
-     *
-     * FIX #1: recibe el email del usuario para filtrar estados correctamente.
-     * FIX #4: carga los estados por separado (findByUsuario) y los inyecta en el DTO,
-     *         evitando el problema del @OneToOne ambiguo en sistema multi-usuario.
+     * Todas las materias del plan con el estado del usuario. Las materias son las mismas para todos;
+     * los estados se traen en una segunda consulta y se cruzan en memoria.
      */
     @Transactional(readOnly = true)
     public List<MateriaDTO> getAll(String email) {
@@ -55,12 +52,6 @@ public class MateriaService {
 
     /**
      * Actualiza el estado de una materia para el usuario autenticado.
-     *
-     * FIX #2: delega la lógica completa que antes estaba mal puesta en el Controller.
-     * FIX #3: filtra el MateriaEstado por usuario, no busca el primero que encuentre.
-     * FIX #5: usa UpdateEstadoRequest (BigDecimal nota), elimina MateriaEstadoDTO.
-     * FIX #6: limpia nota en estados que no la requieren.
-     * FIX (respuesta): devuelve MateriaDTO, no la entidad cruda.
      *
      * Si faltan correlativas y el alumno no lo marcó como excepción, no guarda nada.
      */
@@ -91,21 +82,17 @@ public class MateriaService {
 
         estado.setEstado(request.getEstado());
 
-        // FIX #6: limpiar nota explícitamente cuando no aplica
+        // Una materia pendiente o en curso no tiene nota
         switch (request.getEstado()) {
             case REGULAR, APROBADA -> estado.setNota(request.getNota());
             default                -> estado.setNota(null);
         }
-
-        estado.setAnioAcademico(request.getAnioAcademico());
-        estado.setCuatrimestreCursado(request.getCuatrimestreCursado());
 
         // Solo es excepción si de verdad falta algo (una materia PENDIENTE nunca tiene faltantes)
         estado.setExcepcion(!faltantes.isEmpty());
 
         estadoRepository.save(estado);
 
-        // FIX (respuesta): devolver MateriaDTO completo, no la entidad
         return MateriaDTO.from(materia, estado);
     }
 

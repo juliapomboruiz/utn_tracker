@@ -1,7 +1,6 @@
 package com.tuusuario.utntracker.service;
 
 import com.tuusuario.utntracker.domain.Materia;
-import com.tuusuario.utntracker.domain.enums.TipoCorrelatividad;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,10 +47,11 @@ public final class PlanDeEstudios {
         for (Matcher m = CORRELATIVA.matcher(sql); m.find(); ) {
             Materia materia = plan.get(Integer.valueOf(m.group(1)));
             Materia correlativa = plan.get(Integer.valueOf(m.group(2)));
-            switch (TipoCorrelatividad.valueOf(m.group(3))) {
-                case CURSAR  -> materia.getCorrelativasCursar().add(correlativa);
-                case APROBAR -> materia.getCorrelativasAprobar().add(correlativa);
-                case RENDIR  -> materia.getCorrelativasRendir().add(correlativa);
+            switch (m.group(3)) {
+                case "CURSAR"  -> materia.getCorrelativasCursar().add(correlativa);
+                case "APROBAR" -> materia.getCorrelativasAprobar().add(correlativa);
+                case "RENDIR"  -> materia.getCorrelativasRendir().add(correlativa);
+                default -> throw new IllegalStateException("Tipo de correlatividad desconocido: " + m.group(3));
             }
         }
         for (Matcher m = NO_SE_DICTAN.matcher(sql); m.find(); ) {

@@ -11,15 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * FIX: Controller limpio siguiendo la regla Controller-Service-Repository.
- *
- * - Eliminadas inyecciones directas de UsuarioRepository y MateriaEstadoRepository
- *   (la lógica de negocio pertenece al Service, no al Controller).
- * - El PUT usa UpdateEstadoRequest (BigDecimal nota) en lugar de MateriaEstadoDTO (Integer nota).
- * - El PUT devuelve MateriaDTO en lugar de la entidad MateriaEstado cruda.
- * - @PathVariable corregido a Integer (consistente con Materia.id).
- */
+/** Solo traduce HTTP: las reglas están en MateriaService. */
 @RestController
 @RequestMapping("/api/materias")
 @RequiredArgsConstructor
@@ -35,12 +27,12 @@ public class MateriaController {
 
     @PutMapping("/{id}/estado")
     public ResponseEntity<MateriaDTO> actualizarEstado(
-            @PathVariable Integer id,           // FIX: Integer, no Long
-            @RequestBody @Valid UpdateEstadoRequest dto   // FIX: UpdateEstadoRequest, no MateriaEstadoDTO
+            @PathVariable Integer id,
+            @RequestBody @Valid UpdateEstadoRequest dto
     ) {
         String email = getEmailAutenticado();
         MateriaDTO updated = materiaService.updateEstado(id, email, dto);
-        return ResponseEntity.ok(updated);      // FIX: devuelve MateriaDTO, no la entidad
+        return ResponseEntity.ok(updated);
     }
 
     // ── helper ───────────────────────────────────────────────────────────────
